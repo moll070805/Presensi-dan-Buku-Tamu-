@@ -1,0 +1,375 @@
+<?php
+
+namespace App\Services;
+
+use App\Models\Presensi;
+use App\Repositories\PesertaRepository;
+use App\Repositories\PresensiRepository;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Storage;
+
+class PresensiService
+{
+    protected $presensiRepo;
+
+    protected $pesertaRepo;
+
+    protected $faceService;
+
+    protected $settings;
+
+    public function __construct(
+        PresensiRepository $presensiRepo,
+        PesertaRepository $pesertaRepo,
+        FaceService $faceService,
+        ?SettingService $settings = null
+    ) {
+        $this->presensiRepo = $presensiRepo;
+        $this->pesertaRepo = $pesertaRepo;
+        $this->faceService = $faceService;
+        $this->settings = $settings;
+    }
+
+    protected function jam(): array
+    {
+        if ($this->settings) {
+            try {
+                return $this->settings->jamKerja();
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return [
+            'masuk_awal' => (string) env('ABSEN_MASUK_AWAL', '08:00'),
+            'masuk_akhir' => (string) env('ABSEN_MASUK_AKHIR', '08:15'),
+            'terlambat_akhir' => (string) env('ABSEN_TERLAMBAT_AKHIR', '12:30'),
+            'checkout_awal' => (string) env('ABSEN_CHECKOUT_AWAL', '12:31'),
+            'checkout_akhir' => (string) env('ABSEN_CHECKOUT_AKHIR', '17:00'),
+        ];
+    }
+
+    protected function needFace(): bool
+    {
+        if ($this->settings) {
+            try {
+                return $this->settings->requireFace();
+            } catch (\Throwable $e) {
+            }
+        }
+
+        return true;
+    }
+
+    protected function recognize($file): ?array
+    {
+        if (! $this->needFace()) {
+            return null;
+        }
+
+        return $this->faceService->recognizeFace($file);
+    }
+
+    public function presensiMasuk($file, $pesertaId = null): ?array
+    {
+        $faceRequired = $this->needFace();
+        $recognitionResult = $faceRequired ? $this->faceService->recognizeFace($file) : null;
+
+        if (! $recognitionResult && $faceRequired) {
+            throw new \Exception('Wajah tidak dikenali', 404);
+        }
+
+        $pesertaId = $faceRequired ? $recognitionResult['peserta_id'] : $pesertaId;
+        if (! $pesertaId) {
+            throw new \Exception('peserta_id wajib saat verifikasi wajah dimatikan', 422);
+        }
+        $peserta = $this->pesertaRepo->findById($pesertaId);
+
+        if (! $peserta) {
+            throw new \Exception('Peserta tidak ditemukan', 404);
+        }
+
+        // 2. Cek status peserta
+        if (! $peserta->isActive()) {
+            throw new \Exception('Peserta tidak aktif atau belum diverifikasi', 403);
+        }
+
+        // 3. Cek apakah sudah presensi masuk hari ini
+        $todayPresensi = $this->presensiRepo->findTodayByPeserta($pesertaId);
+        $hasCheckin = $todayPresensi->filter(function ($item) {
+            return is_null($item->waktu_out);
+        })->first();
+
+        if ($hasCheckin) {
+            throw new \Exception('Anda sudah melakukan presensi masuk hari ini', 409);
+        }
+
+        $closedToday = $this->presensiRepo->findClosedToday($pesertaId, Carbon::now());
+        if ($closedToday) {
+            throw new \Exception('Anda sudah absen hari ini', 409);
+        }
+
+        // 4. Simpan foto
+        $filename = 'presensi/in/'.$pesertaId.'_'.Carbon::now()->format('Ymd_His').'.jpg';
+        $path = $faceRequired || $file ? Storage::disk('public')->putFileAs('', $file, $filename) : null;
+
+        // 5. Status ikut jam di Pengaturan (DB) — masuk s/d masuk_akhir, lalu terlambat s/d terlambat_akhir
+        $j = $this->jam();
+        $now = Carbon::now();
+        $d = $now->format('Y-m-d');
+        $masukAwal = Carbon::parse($d.' '.$j['masuk_awal']);
+        $masukAkhir = Carbon::parse($d.' '.$j['masuk_akhir']);
+        $terlambatAkhir = Carbon::parse($d.' '.$j['terlambat_akhir']);
+        if ($now->lt($masukAwal)) {
+            $status = Presensi::STATUS_MASUK;
+            $catatan = 'Check-in awal';
+        } elseif ($now->lte($masukAkhir)) {
+            $status = Presensi::STATUS_MASUK;
+            $catatan = 'Tepat waktu';
+        } elseif ($now->lte($terlambatAkhir)) {
+            $status = Presensi::STATUS_TERLAMBAT;
+            $late = max(0, (int) $masukAwal->diffInMinutes($now, false));
+            $catatan = 'Terlambat '.$this->fmtDurasi($late);
+            $lateFlag = true;
+            $lateMinutes = $late;
+        } else {
+            throw new \Exception('Di luar rentang check-in '.$j['masuk_awal'].'-'.$j['terlambat_akhir'], 422);
+        }
+
+        // 6. Simpan presensi
+        $presensiData = [
+            'peserta_id' => $pesertaId,
+            'waktu_in' => $now,
+            'foto_in' => $path,
+            'status' => $status,
+            'catatan' => $catatan,
+            'catatan_masuk' => $catatan,
+            'catatan_keluar' => null,
+            'is_terlambat' => $lateFlag ?? false,
+            'terlambat_menit' => $lateMinutes ?? null,
+        ];
+
+        $presensi = $this->presensiRepo->create($presensiData);
+
+        return [
+            'presensi' => $presensi,
+            'peserta' => $peserta,
+            'face_match' => $recognitionResult,
+        ];
+    }
+
+    public function presensiKeluar(string $presensiId, $file): ?array
+    {
+        // 1. Cek presensi
+        $presensi = $this->presensiRepo->findById($presensiId);
+
+        if (! $presensi) {
+            throw new \Exception('Presensi tidak ditemukan', 404);
+        }
+
+        // 2. Cek apakah sudah keluar
+        if ($presensi->waktu_out) {
+            throw new \Exception('Anda sudah melakukan presensi keluar', 409);
+        }
+
+        // 2b. Kunci jendela checkout ikut Pengaturan
+        $j = $this->jam();
+        $nowGate = Carbon::now();
+        $checkoutAwalGate = Carbon::parse($nowGate->format('Y-m-d').' '.$j['checkout_awal']);
+        if ($nowGate->lt($checkoutAwalGate)) {
+            throw new \Exception('Checkout mulai '.$checkoutAwalGate->format('H:i'), 422);
+        }
+
+        // 3. Verifikasi wajah sesuai toggle Pengaturan
+        $recognitionResult = $this->recognize($file);
+
+        if ($this->needFace() && ! $recognitionResult) {
+            throw new \Exception('Wajah tidak dikenali', 404);
+        }
+
+        // 4. Verifikasi bahwa wajah cocok dengan peserta
+        if ($this->needFace() && $recognitionResult['peserta_id'] !== $presensi->peserta_id) {
+            throw new \Exception('Wajah tidak cocok dengan presensi', 403);
+        }
+
+        // 5. Simpan foto
+        $filename = 'presensi/out/'.$presensi->peserta_id.'_'.Carbon::now()->format('Ymd_His').'.jpg';
+        $path = $this->needFace() || $file ? Storage::disk('public')->putFileAs('', $file, $filename) : null;
+
+        // 6. Update presensi
+        $now = Carbon::now();
+        $updateData = [
+            'waktu_out' => $now,
+            'foto_out' => $path,
+            'status' => $presensi->status === Presensi::STATUS_TERLAMBAT
+                ? Presensi::STATUS_TERLAMBAT
+                : Presensi::STATUS_KELUAR,
+        ];
+
+        // Cek pulang cepat dari checkout_akhir Pengaturan
+        $checkoutAkhir = Carbon::parse($now->format('Y-m-d').' '.$this->jam()['checkout_akhir']);
+        $early = $now->diffInMinutes($checkoutAkhir, false);
+
+        if ($early > 0) {
+            $note = 'Pulang cepat ('.$this->fmtDurasi((int) $early).')';
+            $updateData['catatan_keluar'] = $note;
+            $updateData['is_pulang_cepat'] = true;
+            $updateData['pulang_cepat_menit'] = (int) $early;
+        } else {
+            $updateData['catatan_keluar'] = null;
+        }
+
+        $catatanMasuk = $presensi->catatan_masuk;
+        if ($catatanMasuk === null && $presensi->catatan && ! str_starts_with($presensi->catatan, 'Pulang cepat')) {
+            $catatanMasuk = $presensi->catatan;
+        }
+        $catatanKeluar = $updateData['catatan_keluar'] ?? null;
+        $updateData['catatan_masuk'] = $catatanMasuk;
+        $updateData['catatan'] = $catatanMasuk
+            ? ($catatanKeluar ? $catatanMasuk.'; '.$catatanKeluar : $catatanMasuk)
+            : $catatanKeluar;
+
+        $this->presensiRepo->update($presensiId, $updateData);
+
+        $waktuIn = Carbon::parse($presensi->waktu_in);
+        $durasiMenit = $waktuIn->diffInMinutes($now);
+
+        return [
+            'presensi' => $this->presensiRepo->findById($presensiId),
+            'durasi' => [
+                'menit' => $durasiMenit,
+                'jam' => floor($durasiMenit / 60),
+                'format' => floor($durasiMenit / 60).' jam '.($durasiMenit % 60).' menit',
+            ],
+        ];
+    }
+
+    protected function fmtDurasi(int $menit): string
+    {
+        $menit = max(0, $menit);
+        if ($menit <= 0) {
+            return '0 menit';
+        }
+        $j = intdiv($menit, 60);
+        $s = $menit % 60;
+        if ($j && $s) {
+            return "{$j} jam {$s} menit";
+        }
+        if ($j) {
+            return "{$j} jam";
+        }
+
+        return "{$s} menit";
+    }
+
+    public function getRiwayatPeserta(string $pesertaId, int $limit = 10, int $page = 1)
+    {
+        return $this->presensiRepo->findByPesertaId($pesertaId, $limit, $page);
+    }
+
+    public function getTodayPresensi(string $pesertaId)
+    {
+        return $this->presensiRepo->findTodayByPeserta($pesertaId);
+    }
+
+    public function getTodayCheckin(string $pesertaId): ?Presensi
+    {
+        return $this->presensiRepo->findTodayCheckin($pesertaId);
+    }
+
+    public function getLaporanPresensi(string $startDate, string $endDate, int $limit = 10, int $page = 1, array $extra = [])
+    {
+        return $this->presensiRepo->paginate($limit, $page, array_merge([
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ], $extra));
+    }
+
+    public function getPresensiById(string $presensiId): ?Presensi
+    {
+        return $this->presensiRepo->findById($presensiId);
+    }
+
+    public function getTodayList(int $limit = 10, int $page = 1, array $filters = [])
+    {
+        return $this->presensiRepo->todayPaginate($limit, $page, $filters);
+    }
+
+    public function getTodayStats(): array
+    {
+        return $this->presensiRepo->todayStats();
+    }
+
+    public function getPengajuan(string $jenis, int $limit = 10, int $page = 1, array $extra = [])
+    {
+        return $this->presensiRepo->paginateByCatatan(strtoupper($jenis), $limit, $page, $extra);
+    }
+
+    public function catatPengajuan(int|string $pesertaId, string $tanggal, string $jenis, ?string $keterangan = null): Presensi
+    {
+        $jenis = strtoupper($jenis);
+        if (! in_array($jenis, ['IZIN', 'SAKIT', 'ALPA'], true)) {
+            throw new \Exception('Jenis pengajuan tidak valid', 422);
+        }
+
+        $date = Carbon::parse($tanggal)->startOfDay();
+
+        // 1. Cek apakah sudah ada check-in nyata (bukan pengajuan) di tanggal tersebut
+        $existing = Presensi::where('peserta_id', $pesertaId)
+            ->whereDate('waktu_in', $date)
+            ->get();
+
+        foreach ($existing as $row) {
+            $cat = (string) ($row->catatan_masuk ?? $row->catatan ?? '');
+            $isOtherPengajuan = str_starts_with(strtoupper($cat), 'IZIN|') ||
+                                str_starts_with(strtoupper($cat), 'SAKIT|') ||
+                                str_starts_with(strtoupper($cat), 'ALPA|');
+
+            if (! $isOtherPengajuan) {
+                throw new \Exception('Peserta sudah check-in hari ini, tidak bisa mencatat pengajuan', 422);
+            }
+
+            if (str_starts_with(strtoupper($cat), $jenis.'|')) {
+                throw new \Exception('Pengajuan '.$jenis.' untuk tanggal ini sudah ada', 422);
+            }
+        }
+
+        return $this->presensiRepo->create([
+            'peserta_id' => $pesertaId,
+            'waktu_in' => $date,
+            'status' => Presensi::STATUS_MASUK,
+            'catatan' => $jenis.'|Menunggu|'.($keterangan ?: '-'),
+            'catatan_masuk' => $jenis.'|Menunggu|'.($keterangan ?: '-'),
+            'catatan_keluar' => null,
+        ]);
+    }
+
+    public function hapusPengajuan(string $id): bool
+    {
+        $presensi = $this->presensiRepo->findById($id);
+        if (! $presensi) {
+            return false;
+        }
+
+        $cat = (string) ($presensi->catatan_masuk ?? $presensi->catatan ?? '');
+        if (! str_contains($cat, '|Menunggu|')) {
+            throw new \Exception('Hanya pengajuan berstatus Menunggu yang dapat dihapus', 422);
+        }
+
+        return $presensi->delete();
+    }
+
+    public function putusanPengajuan(string $id, string $putusan): bool
+    {
+        $presensi = $this->presensiRepo->findById($id);
+        if (! $presensi || ! str_contains((string) $presensi->catatan, '|')) {
+            return false;
+        }
+        if (! in_array($putusan, ['Disetujui', 'Ditolak', 'Menunggu'], true)) {
+            throw new \Exception('Putusan tidak valid', 422);
+        }
+        $parts = explode('|', (string) $presensi->catatan, 3);
+        $parts[1] = $putusan;
+
+        return $this->presensiRepo->update($id, ['catatan' => implode('|', $parts), 'catatan_masuk' => implode('|', $parts)]);
+    }
+}
