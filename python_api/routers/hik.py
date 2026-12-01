@@ -150,7 +150,15 @@ async def tap(request: Request, db: Session = Depends(get_db), db_tamu: Session 
         if not given:
             given = str(body.get("secret") or "")
     else:
-        form = await request.form()
+        try:
+            form = await request.form()
+        except Exception as e:  # noqa: BLE001
+            cl = int(request.headers.get("content-length") or 0)
+            print(f"hik-raw ip={_client_ip(request)} ctype={ctype[:60]} form-gagal={type(e).__name__} "
+                  f"content-length={cl} snap=0B", flush=True)
+            return ok({"type": "unknown", "action": "rejected", "forwarded": False,
+                       "propose": None, "keputusan": {"aksi": "tolak", "alasan": "Body multipart terputus"}},
+                      f"Body terputus: {type(e).__name__}")
         if not given:
             given = str(request.headers.get("X-Hik-Secret", "") or form.get("secret", ""))
         for k, v in form.items():

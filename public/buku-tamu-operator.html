@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Buku Tamu Operator - Diskominsa Aceh</title>
+<style>
+:root{
+  --bg:#111827; --bg2:#1A202C; --card:#1E293B; --card2:#232D3F;
+  --text:#FFFFFF; --muted:#94A3B8; --line:#334155;
+  --green:#10B981; --cyan:#06B6D4; --blue:#3B82F6; --amber:#F59E0B; --red:#EF4444;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;font-size:14px}
+.topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 18px;background:var(--bg2);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:50}
+.topbar h1{font-size:17px;letter-spacing:1px;margin:0}
+.topbar h1 span{color:var(--cyan)}
+.clock{font-variant-numeric:tabular-nums;color:var(--muted)}
+.clock b{color:var(--text)}
+.layout{display:grid;grid-template-columns:15% 65% 20%;gap:12px;padding:12px;min-height:calc(100vh - 52px)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.card h3{margin:0 0 10px;font-size:14px;letter-spacing:.5px;color:var(--muted);text-transform:uppercase}
+.sidebar .logo{text-align:center;padding:6px 0 12px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.sidebar .logo .badge{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--cyan),var(--blue));display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:20px}
+.sidebar .logo div{font-size:12px;font-weight:700;letter-spacing:1px;margin-top:6px}
+.nav{display:flex;flex-direction:column;gap:6px}
+.nav button{background:transparent;border:1px solid transparent;color:var(--muted);text-align:left;padding:10px;border-radius:8px;cursor:pointer;font-size:14px}
+.nav button:hover{background:var(--card2);color:var(--text)}
+.nav button.active{background:rgba(6,182,212,.15);border-color:var(--cyan);color:var(--text)}
+.opcard{display:flex;gap:10px;align-items:center;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.opcard img{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--card2)}
+.opcard .nm{font-weight:700}
+.opcard .jd{font-size:12px;color:var(--muted)}
+.sysstat{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:13px}
+.sysstat .row{display:flex;justify-content:space-between;align-items:center;padding:5px 0;cursor:pointer;user-select:none}
+.dot{width:10px;height:10px;border-radius:50%;background:#475569;display:inline-block;margin-right:6px}
+.dot.on{background:var(--green);box-shadow:0 0 8px var(--green)}
+.dot.off{background:var(--red)}
+.cams{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.cam{position:relative;background:#000;border-radius:8px;overflow:hidden;border:1px solid var(--line)}
+.cam video,.cam img.simimg{width:100%;aspect-ratio:16/9;display:block;object-fit:cover;background:#000;min-height:140px}
+#vid-cam3{transform:scaleX(-1)}
+.cam .feedph{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#0f172a,#1e3a5f,#0f172a);color:var(--muted);font-size:13px;text-align:center;padding:8px}
+.cam canvas.overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.cam .tag{position:absolute;top:6px;left:6px;background:rgba(0,0,0,.6);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.cam .live{position:absolute;top:6px;right:6px;background:var(--red);padding:2px 8px;border-radius:6px;font-size:11px;font-weight:700}
+.cam .res{position:absolute;bottom:26px;right:6px;background:rgba(0,0,0,.6);padding:1px 6px;border-radius:4px;font-size:10px;color:var(--muted)}
+.cam .statbar{font-size:11.5px;padding:6px 8px;background:rgba(0,0,0,.75);min-height:30px}
+.statbar.ok{color:var(--green)} .statbar.warn{color:var(--amber)} .statbar.danger{color:var(--red)} .statbar.idle{color:var(--muted)}
+input,select,textarea{width:100%;background:var(--bg2);border:1px solid var(--line);color:var(--text);border-radius:8px;padding:9px;margin:4px 0;font-size:14px}
+textarea{min-height:64px;resize:vertical}
+label{font-size:12.5px;color:var(--muted)}
+button.btn{background:var(--blue);border:none;color:#fff;border-radius:8px;padding:9px 14px;cursor:pointer;font-size:13.5px}
+button.btn:hover{filter:brightness(1.15)}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--text);border-radius:8px;padding:8px 12px;cursor:pointer}
+button.danger{background:var(--red);border:none;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.ok{background:var(--green);border:none;color:#04241a;font-weight:700;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.warn{background:var(--amber);border:none;color:#3a2400;font-weight:700;border-radius:8px;padding:8px 12px;cursor:pointer}
+button.sm{padding:5px 10px;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:middle}
+th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.5px}
+tr:hover td{background:rgba(255,255,255,.02)}
+img.thumb{width:52px;height:38px;object-fit:cover;border-radius:6px;background:#000}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:11.5px;font-weight:700}
+.b-green{background:rgba(16,185,129,.15);color:var(--green)}
+.b-amber{background:rgba(245,158,11,.15);color:var(--amber)}
+.b-red{background:rgba(239,68,68,.15);color:var(--red)}
+.b-blue{background:rgba(59,130,246,.15);color:var(--blue)}
+.pager{display:flex;gap:8px;align-items:center;margin-top:8px;color:var(--muted);font-size:13px}
+.kpis{display:flex;justify-content:space-around;text-align:center}
+.kpi .ring{width:86px;height:86px}
+.kpi .num{font-size:20px;font-weight:800}
+.kpi .lbl{font-size:11.5px;color:var(--muted)}
+.blist{font-size:13px}
+.blist .row{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed var(--line)}
+.alerts{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.alert{border-left:4px solid var(--amber);background:var(--card2);border-radius:0 8px 8px 0;padding:8px;font-size:12.5px}
+.alert.red{border-color:var(--red)} .alert.green{border-color:var(--green)}
+.alert .t{color:var(--muted);font-size:11px}
+section.page{display:none}
+section.page.active{display:block}
+#loginOverlay{position:fixed;inset:0;background:rgba(0,0,0,.75);display:flex;align-items:center;justify-content:center;z-index:100}
+#loginOverlay.hide{display:none}
+.loginbox{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:28px;width:340px}
+.loginbox h2{margin:0 0 4px} .loginbox p{color:var(--muted);font-size:13px}
+#toasts{position:fixed;bottom:16px;right:16px;display:flex;flex-direction:column;gap:8px;z-index:200}
+.toast{background:var(--card2);border:1px solid var(--line);border-left:4px solid var(--cyan);padding:10px 14px;border-radius:8px;max-width:340px}
+.toast.err{border-left-color:var(--red)} .toast.ok{border-left-color:var(--green)}
+.preview{width:100%;max-width:320px;border-radius:8px;background:#000}
+.muted{color:var(--muted);font-size:12.5px}
+@media(max-width:1100px){.layout{grid-template-columns:1fr}.cams{grid-template-columns:1fr}}
+@media print{
+  .topbar,.sidebar,.sidepanel,.noprint{display:none!important}
+  .layout{display:block;background:#fff;color:#000}
+  .card{background:#fff;color:#000;border-color:#ccc}
+  th,td{border-color:#ccc} th{color:#333}
+}
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <h1>BUKU TAMU <span>OPERATOR</span></h1>
+  <div class="clock"><b id="clock">--:--:--</b> | <span id="datestr">-</span> &nbsp; <span id="opChip" class="muted"></span> <a class="ghost sm" href="/" style="margin-left:8px;text-decoration:none;display:inline-block">&laquo; Portal</a> <button class="ghost sm" id="btnLogoutTop" style="margin-left:8px">Logout</button></div>
+</div>
+
+<div class="layout">
+  <aside class="sidebar">
+    <div class="card">
+      <div class="logo"><span class="badge">DA</span><div>DISKOMINSA ACEH</div></div>
+      <div class="nav">
+        <button data-menu="dashboard" class="active">Dashboard</button>
+        <button data-menu="tamu">Data Tamu</button>
+        <button data-menu="laporan">Laporan</button>
+        <button data-menu="setting">Setting</button>
+        <button data-menu="logout">Logout</button>
+      </div>
+      <div class="opcard">
+        <img id="opFoto" src="" alt="op" onerror="this.src=''">
+        <div><div class="nm" id="opName">Cut Putri, S.Kom.</div><div class="jd">Dinas: 08:00 - 16:00<br><span id="opRole">operator</span></div></div>
+      </div>
+      <div class="sysstat">
+        <div class="row" data-cam="cam1"><span><span class="dot on" id="dot-cam1"></span>CAM 1 (Lobby)</span><span class="muted" id="st-cam1">ON</span></div>
+        <div class="row" data-cam="cam2"><span><span class="dot on" id="dot-cam2"></span>CAM 2 (Depan Kantor)</span><span class="muted" id="st-cam2">ON</span></div>
+        <div class="row" data-cam="cam3"><span><span class="dot on" id="dot-cam3"></span>CAM 3 (Ruang Tunggu)</span><span class="muted" id="st-cam3">ON</span></div>
+        <div class="row" data-cam="ai"><span><span class="dot on" id="dot-ai"></span>AI Engine</span><span class="muted" id="st-ai">Active</span></div>
+      </div>
+    </div>
+  </aside>
+
+  <main class="content">
+    <section class="page active" id="page-dashboard">
+      <div class="card">
+        <h3>Live Cameras &amp; Recognition</h3>
+        <div class="cams">
+          <div class="cam" id="feed-cam1">
+            <span class="tag">CAM 1 - LOBBY</span><span class="live">Live</span>
+            <img class="simimg" id="img-cam1" alt="CAM 1 Lobby" style="display:none">
+            <div class="feedph" id="ph-cam1">Snapshot CCTV tampil di sini setelah login.<br>CCTV dikonfigurasi via .env HIK_CCTV_*</div>
+            <canvas class="overlay" id="ov-cam1"></canvas>
+            <span class="res">640x360</span>
+            <div class="statbar idle" id="sb-cam1">Menunggu login operator...</div>
+          </div>
+          <div class="cam" id="feed-cam2">
+            <span class="tag">CAM 2 - DEPAN KANTOR</span><span class="live">Live</span>
+            <img class="simimg" id="img-cam2" alt="CAM 2 Depan Kantor" style="display:none">
+            <div class="feedph" id="ph-cam2">Snapshot CCTV tampil di sini setelah login.</div>
+            <canvas class="overlay" id="ov-cam2"></canvas>
+            <span class="res">640x360</span>
+            <div class="statbar idle" id="sb-cam2">Menunggu login operator...</div>
+          </div>
+          <div class="cam" id="feed-cam3">
+            <span class="tag">CAM 3 - RUANG TUNGGU</span><span class="live">Live</span>
+            <video id="vid-cam3" autoplay playsinline muted style="display:none;width:100%;aspect-ratio:16/9"></video>
+            <div class="feedph" id="ph-cam3">Klik "Nyalakan Webcam" untuk pratinjau ruang tunggu.</div>
+            <canvas class="overlay" id="ov-cam3"></canvas>
+            <span class="res">640x360</span>
+            <div class="statbar idle" id="sb-cam3">Webcam standby</div>
+          </div>
+        </div>
+        <div class="grid3 noprint" style="margin-top:10px">
+          <button class="btn" id="btnCam1On" type="button">Nyalakan CAM 1</button>
+          <button class="btn" id="btnCam2On" type="button">Nyalakan CAM 2</button>
+          <button class="btn" id="btnCam3On" type="button">Nyalakan Webcam</button>
+        </div>
+        <div class="muted noprint" style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+          <button class="ghost sm" id="btnReload">Muat Ulang Data</button>
+          <span id="cctvInfo">CCTV: belum dicek</span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Input Tamu Cepat + Foto</h3>
+        <div class="grid2">
+          <div>
+            <canvas id="snapCanvas" width="640" height="360" style="display:none"></canvas>
+            <img id="snapPreview" class="preview" alt="snapshot">
+            <div class="muted" id="srcInfo">Sumber foto: -</div>
+            <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap" class="noprint">
+              <button class="ghost sm" id="btnSnapWebcam" type="button">Ambil dari Webcam</button>
+              <button class="ghost sm" id="btnSnapCctv" type="button">Ambil Snapshot CCTV</button>
+            </div>
+            <input type="file" id="quickFile" accept="image/*" class="noprint">
+          </div>
+          <form id="quickForm">
+            <input name="nama" placeholder="Nama tamu *" required>
+            <div class="grid2"><input name="no_telp" placeholder="No. Telp * (min 10)" required><input name="instansi" placeholder="Instansi"></div>
+            <input name="email" type="email" placeholder="Email (opsional)">
+            <input name="tujuan" placeholder="Keperluan / tujuan (min 10 karakter) *" required>
+            <input name="bertemu" placeholder="Bertemu dengan">
+            <button class="ok" type="submit">Simpan Kunjungan + Foto</button>
+          </form>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>Daftar Tamu Terakhir</h3>
+        <table><thead><tr><th>Waktu</th><th>Nama Tamu</th><th>Keperluan</th><th>Kamera Asal</th><th>Status</th><th>Foto</th><th class="noprint">Aksi</th></tr></thead>
+        <tbody id="recentBody"><tr><td colspan="7" class="muted">Belum ada data / belum login.</td></tr></tbody></table>
+      </div>
+    </section>
+
+    <section class="page" id="page-tamu">
+      <div class="card">
+        <h3>Data Tamu &amp; Riwayat Kunjungan</h3>
+        <div class="grid3 noprint">
+          <input id="tamuSearch" placeholder="Cari nama / instansi / no. telp">
+          <select id="tamuFilter"><option value="">Semua status</option><option value="active">Masih di dalam</option><option value="done">Sudah keluar</option></select>
+          <button class="btn" id="btnTamuCari">Cari / Muat</button>
+        </div>
+        <table><thead><tr><th>Waktu Masuk</th><th>Nama</th><th>Instansi</th><th>No. Telp</th><th>Tujuan</th><th>Status</th><th>Foto</th><th class="noprint">Aksi</th></tr></thead>
+        <tbody id="tamuBody"></tbody></table>
+        <div class="pager noprint"><button class="ghost sm" id="tamuPrev">&laquo;</button><span id="tamuPage">1</span><button class="ghost sm" id="tamuNext">&raquo;</button><span class="muted" id="tamuTotal"></span></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-laporan">
+      <div class="card">
+        <h3>Laporan Kunjungan</h3>
+        <div class="grid3 noprint">
+          <label>Dari<input type="date" id="lapStart"></label>
+          <label>Sampai<input type="date" id="lapEnd"></label>
+          <div style="display:flex;gap:6px;align-items:end"><button class="btn" id="btnLapGo">Tampilkan</button><button class="ghost" id="btnLapCsv">Export CSV</button><button class="ghost" id="btnLapPrint">Cetak / PDF</button></div>
+        </div>
+        <table><thead><tr><th>Waktu In</th><th>Waktu Out</th><th>Nama</th><th>Instansi</th><th>Tujuan</th><th>Bertemu</th><th>Status</th></tr></thead><tbody id="lapBody"></tbody></table>
+        <div class="pager noprint"><button class="ghost sm" id="lapPrev">&laquo;</button><span id="lapPage">1</span><button class="ghost sm" id="lapNext">&raquo;</button><span class="muted" id="lapTotal"></span></div>
+      </div>
+    </section>
+
+    <section class="page" id="page-setting">
+      <div class="card">
+        <h3>Setting</h3>
+        <div class="grid2">
+          <div>
+            <label>API Base URL<input id="setApi" placeholder="http://localhost:8000/api"></label>
+            <div class="muted">Aliran CCTV dikonfigurasi via .env (HIK_CCTV_SNAPSHOT_URL / HIK_CCTV_RTSP_URL). Perubahan IP kamera dilakukan di server, bukan dari halaman ini.</div>
+            <div class="muted" id="setCamInfo" style="margin-top:6px">Status kamera: belum dimuat.</div>
+            <button class="btn" id="btnSetSave">Simpan Setting</button>
+          </div>
+          <div>
+            <label>Daftar pantauan (satu nama / no. telp per baris)<textarea id="setBlack" rows="4"></textarea></label>
+            <label>Daftar VIP (satu nama / instansi per baris)<textarea id="setVip" rows="4"></textarea></label>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <aside class="sidepanel">
+    <div class="card">
+      <h3>Daily Statistics</h3>
+      <div class="kpis">
+        <div class="kpi"><svg class="ring" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="#334155" stroke-width="9"/><circle id="ringTotal" cx="43" cy="43" r="36" fill="none" stroke="#06B6D4" stroke-width="9" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226" transform="rotate(-90 43 43)"/><text x="43" y="50" text-anchor="middle" fill="#fff" font-size="20" font-weight="800" id="kpiTotal">0</text></svg><div class="lbl">Total Visits</div></div>
+        <div class="kpi"><svg class="ring" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="#334155" stroke-width="9"/><circle id="ringVip" cx="43" cy="43" r="36" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226" transform="rotate(-90 43 43)"/><text x="43" y="50" text-anchor="middle" fill="#fff" font-size="20" font-weight="800" id="kpiVip">0</text></svg><div class="lbl">VIP Guests</div></div>
+        <div class="kpi"><svg class="ring" viewBox="0 0 86 86"><circle cx="43" cy="43" r="36" fill="none" stroke="#334155" stroke-width="9"/><circle id="ringPend" cx="43" cy="43" r="36" fill="none" stroke="#F59E0B" stroke-width="9" stroke-linecap="round" stroke-dasharray="226" stroke-dashoffset="226" transform="rotate(-90 43 43)"/><text x="43" y="50" text-anchor="middle" fill="#fff" font-size="20" font-weight="800" id="kpiPend">0</text></svg><div class="lbl">Pending</div></div>
+      </div>
+      <div class="blist" style="margin-top:10px">
+        <div class="row"><span>Tamu Terverifikasi</span><b style="color:var(--green)" id="stVerified">0</b></div>
+        <div class="row"><span>Tamu Tidak Dikenal</span><b style="color:var(--amber)" id="stUnknown">0</b></div>
+        <div class="row"><span>Blacklist</span><b style="color:var(--red)" id="stBlack">0</b></div>
+        <div class="row"><span>Izin Keluar</span><b style="color:var(--cyan)" id="stOut">0</b></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Alerts / Kejadian Penting</h3>
+      <div class="alerts" id="alerts"><div class="muted">Belum ada alert.</div></div>
+    </div>
+  </aside>
+</div>
+
+<div id="loginOverlay">
+  <div class="loginbox">
+    <h2>Login Operator</h2>
+    <p>Petugas Buku Tamu Diskominsa Aceh</p>
+    <label>API Base URL<input id="loginApi" value=""></label>
+    <label>Username<input id="loginUser" value="petugas"></label>
+    <label>Password<input id="loginPass" type="password" value="password123"></label>
+    <button class="btn" id="btnLogin" style="width:100%;margin-top:8px">Masuk</button>
+    <div class="muted" id="loginMsg" style="margin-top:8px"></div>
+  </div>
+</div>
+
+<div id="toasts"></div>
+
+<script>
+const $=id=>document.getElementById(id);
+const store={get:(k,d)=>{try{const v=localStorage.getItem('op2_'+k);return v===null?d:JSON.parse(v)}catch(e){return d}},set:(k,v)=>localStorage.setItem('op2_'+k,JSON.stringify(v)),del:k=>localStorage.removeItem('op2_'+k)};
+const DEFCAMS={cam1:true,cam2:true,cam3:true,ai:true};
+const S={token:store.get('token',null),user:store.get('user',null),
+  api:store.get('api',location.origin+'/api'),
+  cams:Object.assign({},DEFCAMS,store.get('cams',{})),
+  black:store.get('black',[]),vip:store.get('vip',[]),verified:store.get('verified',[]),
+  blackHits:0,unknown:0,recent:[],tamuPage:1,lapPage:1,lapData:[],
+  camInfo:{},webcamStream:null,snapTimer:{},lastImg:{}};
+function toast(m,cls){const d=document.createElement('div');d.className='toast '+(cls||'');d.textContent=m;$('toasts').appendChild(d);setTimeout(()=>d.remove(),4500)}
+window.addEventListener('error',e=>{try{toast('JS Error: '+(e.message||'unknown'),'err')}catch(_){}});
+function alertAdd(text,cls){const box=$('alerts');if(box.querySelector('.muted'))box.innerHTML='';const d=document.createElement('div');d.className='alert '+(cls||'');const t=new Date().toLocaleTimeString('id-ID');d.innerHTML='<div class="t">'+t+'</div><div>'+text+'</div>';box.prepend(d);while(box.children.length>20)box.lastChild.remove()}
+async function api(path,opt){opt=opt||{};const h={'Accept':'application/json'};if(!(opt.body instanceof FormData))h['Content-Type']='application/json';if(S.token)h['Authorization']='Bearer '+S.token;
+  const r=await fetch(S.api+path,{method:opt.method||'GET',headers:h,body:opt.body instanceof FormData?opt.body:(opt.body?JSON.stringify(opt.body):undefined)});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error((j.error&&j.error.message)||j.message||('HTTP '+r.status));return j}
+function fotoUrl(p){if(!p)return'';p=String(p).replace(/^public\//,'');const base=S.api.replace(/\/api$/,'');return base+'/storage/'+p}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function fmtT(s){if(!s)return'-';const d=new Date(String(s).replace(' ','T'));return isNaN(d)?s:d.toLocaleString('id-ID')}
+function isBlack(tamu){const n=((tamu.nama||'')+' '+(tamu.no_telp||'')).toLowerCase();return S.black.some(b=>b&&n.includes(String(b).toLowerCase()))}
+function isVip(tamu){const n=((tamu.nama||'')+' '+(tamu.instansi||'')).toLowerCase();return S.vip.some(b=>b&&n.includes(String(b).toLowerCase()))||!!(tamu.instansi)}
+function isVerified(k){if(k.waktu_out)return true;return S.verified.includes(k.id)||S.verified.includes((k.tamu||{}).id)}
+function statusBadge(k){const t=k.tamu||{};if(isBlack(t))return '<span class="badge b-red">Blacklist</span>';if(isVerified(k))return '<span class="badge b-green">Terverifikasi</span>';return '<span class="badge b-amber">Pending</span>'}
+function camLabel(k){return k==='cctv'?'CCTV':k}
+setInterval(()=>{const n=new Date();$('clock').textContent=n.toLocaleTimeString('id-ID');$('datestr').textContent=n.toLocaleDateString('id-ID',{weekday:'long',day:'numeric',month:'long',year:'numeric'})},1000);
+document.querySelectorAll('.nav button').forEach(b=>b.onclick=()=>{const m=b.dataset.menu;
+  if(m==='logout')return logout();
+  document.querySelectorAll('.nav button').forEach(x=>x.classList.remove('active'));b.classList.add('active');
+  document.querySelectorAll('section.page').forEach(s=>s.classList.remove('active'));$('page-'+m).classList.add('active')});
+document.querySelectorAll('.sysstat .row').forEach(r=>r.onclick=()=>{const k=r.dataset.cam;S.cams[k]=!S.cams[k];store.set('cams',S.cams);paintSys();toast(k.toUpperCase()+' '+(S.cams[k]?'ON':'OFF'))});
+function paintSys(){for(const k of ['cam1','cam2','cam3','ai']){const on=S.cams[k];$('dot-'+k).className='dot '+(on?'on':'off');$('st-'+k).textContent=k==='ai'?(on?'Active':'Off'):(on?'ON':'OFF')}}
+paintSys();
+function ring(id,val,max){const c=$(id);if(!c)return;const off=226-(Math.min(val,max||val||1)/(max||val||1))*226;c.setAttribute('stroke-dashoffset',String(isNaN(off)?226:off))}
+async function login(u,p){const j=await api('/auth/login',{method:'POST',body:{username:u,password:p}});
+  S.token=j.data.access_token;S.user=j.data.user;store.set('token',S.token);store.set('user',S.user);afterLogin()}
+function afterLogin(){$('loginOverlay').classList.add('hide');$('opName').textContent=(S.user&&(S.user.nama_lengkap||S.user.username))||'Cut Putri, S.Kom.';$('opRole').textContent=(S.user&&S.user.role)||'operator';$('opChip').textContent=(S.user?S.user.username+' ('+S.user.role+')':'');if(S.user&&S.user.foto)$('opFoto').src=fotoUrl(S.user.foto);loadAll()}
+function logout(){stopWebcam();S.token=null;S.user=null;store.del('token');store.del('user');$('loginOverlay').classList.remove('hide')}
+$('btnLogin').onclick=async()=>{const b=$('loginApi').value.trim();if(b){S.api=b.replace(/\/$/,'');store.set('api',S.api)}
+  $('loginMsg').textContent='Memproses...';try{await login($('loginUser').value.trim(),$('loginPass').value);toast('Login berhasil','ok')}catch(e){$('loginMsg').textContent=e.message}};
+$('btnLogoutTop').onclick=logout;
+$('loginApi').value=S.api;
+function setBar(cam,txt,cls){const el=$('sb-'+cam);el.className='statbar '+cls;el.textContent=txt}
+function drawBox(cam,color,label){try{const cv=$('ov-'+cam);const ctx=cv.getContext('2d');const r=cv.getBoundingClientRect();cv.width=Math.max(320,r.width||320);cv.height=Math.max(180,(r.width||320)*9/16);ctx.clearRect(0,0,cv.width,cv.height);const w=cv.width*0.4,h=cv.height*0.55,x=cv.width*0.3,y=cv.height*0.22;ctx.strokeStyle=color;ctx.lineWidth=3;ctx.strokeRect(x,y,w,h);ctx.fillStyle=color;ctx.font='bold 13px sans-serif';ctx.fillText(label||'',x+4,y-6)}catch(e){}}
+async function loadCamInfo(){try{const j=await api('/cameras');for(const c of (j.data||[]))S.camInfo[c.id]=c;
+  const cctv=S.camInfo.cctv;
+  $('cctvInfo').textContent=cctv?('CCTV: '+(cctv.configured?'terkonfigurasi ('+cctv.label+')':'BELUM dikonfigurasi (.env HIK_CCTV_*)')):'CCTV: info tak tersedia';
+  $('setCamInfo').textContent='Status kamera: '+((j.data||[]).map(c=>c.label+'='+(c.configured?'siap':'belum')).join(', ')||'-');}
+  catch(e){$('cctvInfo').textContent='Info kamera gagal: '+e.message}}
+async function pollCctv(slot){if(!S.token||!S.cams[slot])return;if(!S.camInfo.cctv||!S.camInfo.cctv.configured)return;
+  try{const r=await fetch(S.api+'/cameras/cctv/snapshot',{headers:{'Accept':'image/*','Authorization':'Bearer '+S.token}});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const ct=r.headers.get('content-type')||'';if(ct.indexOf('image')<0)throw new Error('respon bukan gambar');
+    const b=await r.blob();if(!b.size)throw new Error('snapshot kosong');
+    const url=URL.createObjectURL(b);const img=$('img-'+slot);if(S.lastImg[slot])URL.revokeObjectURL(S.lastImg[slot]);S.lastImg[slot]=url;
+    img.src=url;img.style.display='block';$('ph-'+slot).style.display='none';
+    setBar(slot,'CCTV LIVE - '+new Date().toLocaleTimeString('id-ID'),'ok');drawBox(slot,'#10B981','monitoring')}
+  catch(e){setBar(slot,'CCTV offline: '+e.message,'danger');drawBox(slot,'#EF4444','offline')}}
+function loopCctv(slot,ms){(async function tick(){try{if(S.token&&S.cams[slot])await pollCctv(slot)}catch(e){}setTimeout(tick,ms)})()}
+$('btnCam1On').onclick=()=>{S.cams.cam1=true;store.set('cams',S.cams);paintSys();pollCctv('cam1');toast('CAM 1 memuat snapshot CCTV','ok')};
+$('btnCam2On').onclick=()=>{S.cams.cam2=true;store.set('cams',S.cams);paintSys();pollCctv('cam2');toast('CAM 2 memuat snapshot CCTV','ok')};
+$('btnCam3On').onclick=()=>webcamOn();
+async function webcamOn(){try{
+  if(S.webcamStream&&S.webcamStream.active){$('vid-cam3').style.display='block';$('ph-cam3').style.display='none';return}
+  if(!window.isSecureContext){toast('Buka via http://localhost:8000/buku-tamu-operator (bukan file://)','err');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Browser tidak mendukung kamera','err');return}
+  let s;try{s=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360}},audio:false})}
+  catch(e){s=await navigator.mediaDevices.getUserMedia({video:true,audio:false})}
+  S.webcamStream=s;const v=$('vid-cam3');v.muted=true;v.srcObject=s;v.style.display='block';$('ph-cam3').style.display='none';
+  try{await v.play()}catch(e){}
+  setBar('cam3','Webcam AKTIF - pratinjau ruang tunggu','ok');drawBox('cam3','#06B6D4','live')}
+  catch(e){setBar('cam3','Webcam gagal: '+(e.name||e.message),'danger');toast('Webcam gagal: '+(e.name||e.message),'err')}}
+function stopWebcam(){if(S.webcamStream){try{S.webcamStream.getTracks().forEach(t=>t.stop())}catch(e){}S.webcamStream=null}
+  const v=$('vid-cam3');if(v){v.srcObject=null;v.style.display='none'}$('ph-cam3').style.display='flex';setBar('cam3','Webcam standby','idle')}
+function captureFromWebcam(){return new Promise(res=>{const v=$('vid-cam3');if(!v||!v.srcObject||!v.videoWidth)return res(null);
+  const c=$('snapCanvas');c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(b=>res(b),'image/jpeg',0.9)})}
+let quickBlob=null,quickSrc='-';
+function setQuick(blob,src){quickBlob=blob;quickSrc=src||'-';$('srcInfo').textContent='Sumber foto: '+quickSrc+(blob?(' ('+Math.round(blob.size/1024)+' KB)'):'')}
+$('btnSnapWebcam').onclick=async()=>{if(!S.webcamStream||!S.webcamStream.active)await webcamOn();
+  const b=await captureFromWebcam();if(!b){toast('Webcam belum siap, tunggu gambar muncul','err');return}
+  setQuick(new File([b],'webcam.jpg',{type:'image/jpeg'}),'webcam');$('snapPreview').src=URL.createObjectURL(quickBlob);toast('Foto webcam diambil','ok')};
+$('btnSnapCctv').onclick=async()=>{try{const r=await fetch(S.api+'/cameras/cctv/snapshot',{headers:{'Accept':'image/*','Authorization':'Bearer '+S.token}});
+  if(!r.ok)throw new Error('HTTP '+r.status);const b=await r.blob();if(!b.size)throw new Error('snapshot kosong');
+  setQuick(new File([b],'cctv.jpg',{type:'image/jpeg'}),'cctv');$('snapPreview').src=URL.createObjectURL(quickBlob);toast('Snapshot CCTV diambil','ok')}
+  catch(e){toast('Snapshot CCTV gagal: '+e.message,'err');alertAdd('Gagal snapshot CCTV: '+esc(e.message),'red')}};
+$('quickFile').onchange=e=>{const f=e.target.files[0];if(!f)return;setQuick(f,'upload');$('snapPreview').src=URL.createObjectURL(f)};
+$('quickForm').onsubmit=async(e)=>{e.preventDefault();if(!S.token)return toast('Login dulu','err');
+  if(!quickBlob)return toast('Ambil foto dulu (webcam / CCTV / upload)','err');
+  const fd=new FormData(e.target);fd.append('foto',quickBlob,quickBlob.name||'foto.jpg');
+  try{toast('Mengirim...');const j=await api('/kunjungan',{method:'POST',body:fd});
+    const t=j.data&&(j.data.tamu||{});const nm=t.nama||fd.get('nama');
+    if(isBlack(t)){$('stBlack').textContent=String(S.blackHits+=1);alertAdd('Daftar pantauan: '+esc(nm),'red');drawBox('cam2','#EF4444','pantauan')}
+    else if(S.unknown>0||!t.id){drawBox('cam2','#F59E0B','verifikasi')}
+    else{drawBox('cam2','#10B981','tercatat')}
+    toast('Kunjungan tersimpan','ok');e.target.reset();setQuick(null,'-');$('snapPreview').src='';loadAll()}
+  catch(err){toast(err.message,'err');alertAdd('Gagal simpan kunjungan: '+esc(err.message),'red')}};
+async function loadRecent(){try{const j=await api('/kunjungan?limit=8&page=1');const rows=j.data||[];S.recent=rows;
+  const tb=$('recentBody');
+  if(!rows.length){tb.innerHTML='<tr><td colspan="7" class="muted">Belum ada kunjungan.</td></tr>';return}
+  tb.innerHTML=rows.map(k=>{const t=k.tamu||{};const bl=isBlack(t);
+    return '<tr><td>'+fmtT(k.waktu_in)+'</td><td>'+esc(t.nama||'-')+'</td><td>'+esc(k.tujuan||'-')+'</td><td>'+esc(k.kamera_asal||tamuCam(k)||'-')+'</td><td>'+(bl?'<span class="badge b-red">Blacklist</span>':statusBadge(k))+'</td><td>'+(t.foto||k.catatan?'<img class="thumb" src="'+fotoUrl(t.foto||'')+'" onerror="this.style.display=\'none\'">':'-')+'</td><td class="noprint"><button class="ghost sm" onclick="keluarKunjungan(\''+k.id+'\')">Keluar</button> <button class="ghost sm" onclick="verifTamu(\''+k.id+'\',\''+((t.id)||'')+'\')">Verifikasi</button></td></tr>'}).join('');
+  const last=rows[0];if(last){const t=last.tamu||{};
+    if(isBlack(t)){setBar('cam2','Blacklist Alert: '+t.nama,'danger');drawBox('cam2','#EF4444','blacklist');alertAdd('Blacklist Alert: '+esc(t.nama),'red')}
+    else if(!isVerified(last)){setBar('cam2','Tamu Tidak Dikenal / Perlu Verifikasi: '+(t.nama||'-'),'warn');drawBox('cam2','#F59E0B','verifikasi');S.unknown+=1}
+    else{setBar('cam2','Terverifikasi: '+(t.nama||'-'),'ok');drawBox('cam2','#10B981','verified')}}}
+  catch(e){$('recentBody').innerHTML='<tr><td colspan="7" class="muted">Gagal: '+esc(e.message)+'</td></tr>'}}
+function tamuCam(k){return k.camera_id?('CAM-'+k.camera_id):''}
+window.keluarKunjungan=async id=>{try{await api('/kunjungan/'+id+'/keluar',{method:'PUT',body:{}});toast('Tamu dicatat keluar','ok');alertAdd('Izin keluar dicatat','green');loadAll()}catch(e){toast(e.message,'err')}};
+window.verifTamu=async(kid,tid)=>{try{
+  if(S.verified.includes(kid)){toast('Sudah terverifikasi','ok');return}
+  S.verified.push(kid);if(tid)S.verified.push(tid);store.set('verified',S.verified);
+  alertAdd('Tamu diverifikasi operator','green');toast('Tamu diverifikasi','ok');loadAll()}
+  catch(e){toast(e.message,'err')}};
+function todayIso(){const t=new Date();const p=n=>String(n).padStart(2,'0');return t.getFullYear()+'-'+p(t.getMonth()+1)+'-'+p(t.getDate())}
+async function loadStats(){try{
+  let total=0,active=0,rows=[];
+  try{const iso=todayIso();const j=await api('/kunjungan/laporan?start_date='+iso+'&end_date='+iso+'&limit=1000&page=1');
+    rows=j.data||[];total=(j.pagination&&j.pagination.total)||rows.length;
+    active=rows.filter(k=>!k.waktu_out).length}catch(e){rows=[]}
+  try{const a=await api('/kunjungan/active-today');if((a.data||[]).length>active)active=(a.data||[]).length;if(!total)total=active}catch(e){}
+  let vip=0;try{vip=rows.filter(k=>isVip(k.tamu||{})).length;if(!vip){const r=await api('/kunjungan?limit=100&page=1');vip=(r.data||[]).filter(k=>isVip(k.tamu||{})).length}}catch(e){}
+  const pend=active;const ver=Math.max(0,total-active);
+  $('kpiTotal').textContent=total;$('kpiVip').textContent=vip;$('kpiPend').textContent=pend;
+  ring('ringTotal',total,Math.max(total,1));ring('ringVip',vip,Math.max(total,1));ring('ringPend',pend,Math.max(total,1));
+  $('stVerified').textContent=ver;$('stUnknown').textContent=pend;
+  $('stOut').textContent=ver;$('stBlack').textContent=S.blackHits;
+  }catch(e){}}
+async function loadTamu(){try{const s=$('tamuSearch').value;const f=$('tamuFilter').value;
+  let url='/kunjungan?limit=10&page='+S.tamuPage+(s?'&search='+encodeURIComponent(s):'')+(f==='active'?'&is_active=1':f==='done'?'&is_active=0':'');
+  const j=await api(url);const rows=j.data||[];
+  $('tamuBody').innerHTML=rows.map(k=>{const t=k.tamu||{};const bl=isBlack(t);
+    return '<tr><td>'+fmtT(k.waktu_in)+'</td><td>'+esc(t.nama||'-')+'</td><td>'+esc(t.instansi||'-')+'</td><td>'+esc(t.no_telp||'-')+'</td><td>'+esc(k.tujuan||'-')+'</td><td>'+(bl?'<span class="badge b-red">Blacklist</span>':statusBadge(k))+'</td><td>'+(t.foto?'<img class="thumb" src="'+fotoUrl(t.foto)+'" onerror="this.style.display=\'none\'">':'-')+'</td><td class="noprint"><button class="ghost sm" onclick="keluarKunjungan(\''+k.id+'\')">Keluar</button></td></tr>'}).join('')||'<tr><td colspan="8" class="muted">Tidak ada data.</td></tr>';
+  $('tamuPage').textContent=S.tamuPage;$('tamuTotal').textContent='total '+(j.pagination?j.pagination.total:rows.length);
+  }catch(e){toast(e.message,'err')}}
+$('btnTamuCari').onclick=()=>{S.tamuPage=1;loadTamu()};
+$('tamuPrev').onclick=()=>{if(S.tamuPage>1){S.tamuPage--;loadTamu()}};
+$('tamuNext').onclick=()=>{S.tamuPage++;loadTamu()};
+async function loadLap(){try{const a=$('lapStart').value,b=$('lapEnd').value;if(!a||!b)return toast('Isi rentang tanggal','err');
+  const j=await api('/kunjungan/laporan?start_date='+a+'&end_date='+b+'&limit=10&page='+S.lapPage);const rows=j.data||[];S.lapData=rows;
+  $('lapBody').innerHTML=rows.map(k=>{const t=k.tamu||{};return '<tr><td>'+fmtT(k.waktu_in)+'</td><td>'+fmtT(k.waktu_out)+'</td><td>'+esc(t.nama||'-')+'</td><td>'+esc(t.instansi||'-')+'</td><td>'+esc(k.tujuan||'-')+'</td><td>'+esc(k.bertemu||'-')+'</td><td>'+statusBadge(k)+'</td></tr>'}).join('')||'<tr><td colspan="7" class="muted">Tidak ada data.</td></tr>';
+  $('lapPage').textContent=S.lapPage;$('lapTotal').textContent='total '+(j.pagination?j.pagination.total:rows.length);
+  }catch(e){toast(e.message,'err')}}
+$('btnLapGo').onclick=()=>{S.lapPage=1;loadLap()};
+$('lapPrev').onclick=()=>{if(S.lapPage>1){S.lapPage--;loadLap()}};
+$('lapNext').onclick=()=>{S.lapPage++;loadLap()};
+$('btnLapCsv').onclick=async()=>{try{const a=$('lapStart').value,b=$('lapEnd').value;if(!a||!b)return toast('Isi rentang tanggal','err');
+  const j=await api('/kunjungan/laporan?start_date='+a+'&end_date='+b+'&limit=1000&page=1');const rows=j.data||[];
+  let csv='waktu_in,waktu_out,nama,instansi,tujuan,bertemu,status\n';
+  for(const k of rows){const t=k.tamu||{};csv+=[k.waktu_in||'',k.waktu_out||'',(t.nama||'').replace(/,/g,' '),(t.instansi||'').replace(/,/g,' '),(k.tujuan||'').replace(/,/g,' '),(k.bertemu||'').replace(/,/g,' '),k.waktu_out?'keluar':'masuk'].join(',')+'\n'}
+  const u=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));const l=document.createElement('a');l.href=u;l.download='laporan-kunjungan.csv';l.click();toast('CSV diunduh','ok')}
+  catch(e){toast(e.message,'err')}};
+$('btnLapPrint').onclick=()=>window.print();
+$('btnSetSave').onclick=()=>{const b=$('setApi').value.trim();if(b){S.api=b.replace(/\/$/,'');store.set('api',S.api)}
+  S.black=$('setBlack').value.split('\n').map(s=>s.trim()).filter(Boolean);store.set('black',S.black);
+  S.vip=$('setVip').value.split('\n').map(s=>s.trim()).filter(Boolean);store.set('vip',S.vip);
+  toast('Setting tersimpan (browser ini saja)','ok');loadAll()};
+$('setApi').value=S.api;$('setBlack').value=(S.black||[]).join('\n');$('setVip').value=(S.vip||[]).join('\n');
+$('btnReload').onclick=()=>loadAll();
+async function loadAll(){if(!S.token)return;S.unknown=0;await loadCamInfo();await loadRecent();await loadStats();await loadTamu()}
+if(S.token&&S.user){afterLogin()}else{$('loginOverlay').classList.remove('hide')}
+loopCctv('cam1',4000);loopCctv('cam2',5000);
+</script>
+</body>
+</html>

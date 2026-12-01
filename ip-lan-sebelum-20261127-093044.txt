@@ -1,0 +1,12 @@
+﻿Dibuat: 11/27/2026 09:30:44 Untuk memulihkan keadaan semula jalankan: powershell -File sambung-kamera.ps1 -Pulihkan 
+
+Configuration for interface "Ethernet"
+    DHCP enabled:                         No
+    IP Address:                           169.254.14.217
+    Subnet Prefix:                        169.254.0.0/16 (mask 255.255.0.0)
+    InterfaceMetric:                      25
+    Statically Configured DNS Servers:    1.1.1.1
+                                          8.8.8.8
+    Register with which suffix:           Primary only
+    Statically Configured WINS Servers:   None
+

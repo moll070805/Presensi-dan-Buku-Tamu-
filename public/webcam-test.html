@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tes Webcam</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:640px;margin:24px auto;padding:0 16px;background:#111827;color:#fff}
+video,img{width:100%;border-radius:8px;background:#000;min-height:240px}
+video{transform:scaleX(-1)}
+button{padding:12px 18px;font-size:16px;margin:6px 6px 6px 0;cursor:pointer;border:none;border-radius:8px}
+#btnOn{background:#3B82F6;color:#fff}
+#btnSnap{background:#10B981;color:#04241a;font-weight:700}
+#msg{background:#1E293B;padding:12px;border-radius:8px;margin-top:12px;white-space:pre-wrap;min-height:40px}
+</style>
+</head>
+<body>
+<h2>Tes Webcam (tanpa login)</h2>
+<p>Buka halaman ini via <b>http://localhost:8000/webcam-test</b> (jangan klik file-nya langsung).</p>
+<video id="v" autoplay playsinline muted></video>
+<div>
+<button id="btnOn" type="button">1. Nyalakan Webcam</button>
+<button id="btnSnap" type="button">2. Ambil Foto</button>
+<button id="btnReset" type="button" style="background:#F59E0B">Reset Izin &amp; Coba Lagi</button>
+</div>
+<img id="prev" alt="hasil foto" style="display:none;margin-top:12px">
+<div id="msg">Status: siap.</div>
+<script>
+var v=document.getElementById('v'),msg=document.getElementById('msg'),stream=null;
+function log(t){msg.textContent=t}
+document.getElementById('btnOn').addEventListener('click',function(){
+  log('Meminta izin kamera...');
+  if(!window.isSecureContext){log('DIBLOKIR: halaman tidak aman. Buka via http://localhost:8000/webcam-test');return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){log('Browser tidak mendukung kamera. Pakai Chrome/Edge terbaru.');return}
+  if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;v.srcObject=null}
+  var constraints={video:{width:{ideal:640},height:{ideal:360}},audio:false};
+  navigator.mediaDevices.getUserMedia(constraints).catch(function(firstErr){
+    if(firstErr&&(firstErr.name==='OverconstrainedError'||firstErr.name==='ConstraintNotSatisfiableError'))
+      return navigator.mediaDevices.getUserMedia({video:true,audio:false});
+    throw firstErr;
+  }).then(function(s){
+    stream=s;v.muted=true;v.srcObject=s;return v.play();
+  }).then(function(){log('WEBCAM AKTIF - wajah harus terlihat di atas. Lanjut klik Ambil Foto.')})
+  .catch(function(e){
+    if(e.name==='NotAllowedError')log('Izin DITOLAK (tersimpan di browser).\n\nCARA MEMPERBAIKI:\n1. Klik ikon kamera/gembok di address bar > Camera > Allow\n2. Atau: chrome://settings/content/camera > hapus localhost dari Block\n3. Windows: Settings > Privacy & Security > Camera > ON + Let desktop apps access > ON\n4. Lalu klik "Reset Izin & Coba Lagi" di atas.');
+    else if(e.name==='NotFoundError')log('Tidak ada kamera di perangkat ini.\nCek: colok webcam / aktifkan kamera laptop (tombol Fn) / Settings > Privacy > Camera > ON.');
+    else if(e.name==='NotReadableError')log('Kamera dipakai aplikasi lain (Zoom/Meet/Camera). Tutup dulu lalu klik lagi.');
+    else log('Gagal: '+e.name+' - '+e.message);
+  });
+});
+document.getElementById('btnReset').addEventListener('click',async function(){
+  try{
+    if(stream){stream.getTracks().forEach(t=>t.stop());stream=null}
+    v.srcObject=null;
+    if(navigator.permissions&&navigator.permissions.query){
+      const q=await navigator.permissions.query({name:'camera'});
+      log('Status izin saat ini: '+q.state+'\nKalau masih "denied": klik ikon kamera/gembok di address bar > Allow, lalu klik "1. Nyalakan Webcam".');
+    }else{log('Klik ikon kamera/gembok di address bar > Allow, lalu klik "1. Nyalakan Webcam".')}
+  }catch(e){log('Klik ikon kamera/gembok di address bar > Allow, lalu klik "1. Nyalakan Webcam".')}
+});
+document.getElementById('btnSnap').addEventListener('click',function(){
+  if(!stream||!v.videoWidth){log('Webcam belum nyala. Klik "1. Nyalakan Webcam" dulu, tunggu gambar muncul.');return}
+  var c=document.createElement('canvas');c.width=640;c.height=360;
+  var ctx=c.getContext('2d');ctx.translate(640,0);ctx.scale(-1,1);ctx.drawImage(v,0,0,640,360);
+  c.toBlob(function(b){
+    if(!b||!b.size){log('Foto kosong, coba lagi.');return}
+    var p=document.getElementById('prev');p.src=URL.createObjectURL(b);p.style.display='block';
+    log('FOTO BERHASIL ('+Math.round(b.size/1024)+' KB). Kalau ini bisa, berarti webcam + browser OK.');
+  },'image/jpeg',0.9);
+});
+</script>
+</body>
+</html>

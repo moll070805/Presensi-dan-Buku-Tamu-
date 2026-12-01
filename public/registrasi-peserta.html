@@ -1,0 +1,439 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Registrasi Peserta - Webcam / Upload</title>
+<style>
+body{font-family:system-ui,sans-serif;max-width:720px;margin:24px auto;padding:0 16px}
+video,canvas,img{width:100%;max-width:480px;border-radius:8px;background:#000}
+video{transform:scaleX(-1)}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+input,select,button{padding:10px;font-size:15px}
+input,select{width:100%;box-sizing:border-box;margin:4px 0}
+button{cursor:pointer}
+#msg{white-space:pre-wrap;background:#f5f5f5;padding:12px;border-radius:8px;margin-top:12px}
+</style>
+</head>
+<body>
+<h2>Registrasi Peserta Baru (Webcam / Upload Foto)</h2>
+<label>API Base URL
+<input id="apiBase" value="http://localhost:8000/api">
+</label>
+<div class="row">
+<video id="video" autoplay playsinline></video>
+<canvas id="canvas" width="640" height="480" style="display:none"></canvas>
+</div>
+<div class="row">
+<button id="btnStart" type="button">Nyalakan Kamera</button>
+<button id="btnCaptureDepan" type="button">Ambil Depan</button>
+<button id="btnCaptureKiri" type="button">Ambil Kiri</button>
+<button id="btnCaptureKanan" type="button">Ambil Kanan</button>
+<button id="btnRetake" type="button">Ulangi Semua</button>
+</div>
+<div class="row">
+<img id="previewDepan" style="display:none;max-width:150px" alt="depan">
+<img id="previewKiri" style="display:none;max-width:150px" alt="kiri">
+<img id="previewKanan" style="display:none;max-width:150px" alt="kanan">
+</div>
+<div class="row" style="flex-direction:column;align-items:stretch">
+<label style="font-weight:700">Atau upload: depan (wajib), kiri & kanan (opsional) JPG/PNG maks 2MB
+<input id="fileDepan" type="file" accept="image/jpeg,image/png,image/jpg">
+<input id="fileKiri" type="file" accept="image/jpeg,image/png,image/jpg">
+<input id="fileKanan" type="file" accept="image/jpeg,image/png,image/jpg">
+</label>
+<small id="srcInfo" style="color:#555">Wajah: belum ada. Isi data lalu ambil Depan + Kiri + Kanan.</small>
+</div>
+<div class="row" style="flex-direction:column;align-items:stretch;border:1px dashed #999;border-radius:8px;padding:12px">
+<h3 style="margin:0">Scan KTP (otomatis saat dipaskan kotak — tetap bisa diedit)</h3>
+<div class="row">
+<div style="position:relative;max-width:480px">
+<video id="ktpVideo" autoplay playsinline style="transform:none"></video>
+<div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none">
+<div id="ktpGuideBox" style="position:relative;width:92%;aspect-ratio:1.586">
+<div style="position:absolute;left:0;top:0;width:36px;height:36px;border-left:4px solid #9ca3af;border-top:4px solid #9ca3af;border-top-left-radius:6px"></div>
+<div style="position:absolute;right:0;top:0;width:36px;height:36px;border-right:4px solid #9ca3af;border-top:4px solid #9ca3af;border-top-right-radius:6px"></div>
+<div style="position:absolute;left:0;bottom:0;width:36px;height:36px;border-left:4px solid #9ca3af;border-bottom:4px solid #9ca3af;border-bottom-left-radius:6px"></div>
+<div style="position:absolute;right:0;bottom:0;width:36px;height:36px;border-right:4px solid #9ca3af;border-bottom:4px solid #9ca3af;border-bottom-right-radius:6px"></div>
+<div style="position:absolute;left:32px;right:32px;top:50%;height:1px;background:rgba(239,68,68,.7)"></div>
+</div>
+</div>
+</div>
+<canvas id="ktpCanvas" style="display:none"></canvas>
+<img id="ktpPreview" style="display:none" alt="hasil scan KTP">
+</div>
+<div class="row">
+<button id="btnKtpStart" type="button">Nyalakan Kamera KTP</button>
+<button id="btnKtpScan" type="button">Scan Manual</button>
+<button id="btnKtpRetake" type="button">Ulangi</button>
+<label style="display:flex;align-items:center;gap:6px;font-size:14px"><input id="ktpAuto" type="checkbox" checked> Auto-scan 2 dtk</label>
+</div>
+<label style="font-weight:700">Atau upload foto KTP (JPG/PNG, maks 8MB)
+<input id="ktpFileInput" type="file" accept="image/jpeg,image/png,image/jpg">
+</label>
+<small id="ktpInfo" style="color:#555">Nyalakan kamera, paskan KTP dalam kotak — data otomatis terisi.</small>
+<small id="ktpConf" style="color:#555;display:none"></small>
+</div>
+<form id="form">
+<label>Jenis Registrasi
+<select name="jenis_registrasi" id="jenisReg">
+<option value="peserta">Peserta Magang</option>
+<option value="tamu">Tamu</option>
+</select>
+</label>
+<div id="authFields">
+<input name="username" placeholder="Username (min 3)" required>
+<input name="email" type="email" placeholder="Email" required>
+<input name="password" type="password" placeholder="Password (min 6)" required>
+<input name="password_confirmation" type="password" placeholder="Konfirmasi Password" required>
+</div>
+<input name="nama_lengkap" placeholder="Nama Lengkap" required>
+<input name="nik" placeholder="NIK 16 digit (opsional, sensitif)" maxlength="16" inputmode="numeric">
+<input name="tempat_lahir" placeholder="Tempat Lahir (opsional)">
+<input name="tanggal_lahir" type="date">
+<input name="alamat" placeholder="Alamat (opsional)">
+<div id="pesertaFields">
+<input name="nim" placeholder="NIM" required>
+<input name="divisi" placeholder="Divisi" required>
+<input name="tanggal_mulai" type="date" required>
+</div>
+<div id="tamuFields" style="display:none">
+<input name="instansi" placeholder="Instansi">
+<input name="no_telp" placeholder="No. Telp (10-20 digit)">
+<input name="tujuan" placeholder="Tujuan kunjungan">
+<input name="bertemu" placeholder="Bertemu dengan">
+</div>
+<button type="submit">Daftar + Simpan Foto</button>
+</form>
+<div id="msg"></div>
+<script>
+const video=document.getElementById('video');
+const canvas=document.getElementById('canvas');
+const msg=document.getElementById('msg');
+const srcInfo=document.getElementById('srcInfo');
+const jenisReg=document.getElementById('jenisReg');
+function toggleJenis(){
+const isTamu=jenisReg.value==='tamu';
+document.getElementById('pesertaFields').style.display=isTamu?'none':'';
+document.getElementById('tamuFields').style.display=isTamu?'':'none';
+document.getElementById('authFields').style.display=isTamu?'none':'';
+document.querySelectorAll('#pesertaFields input').forEach(i=>i.required=!isTamu&&['nim','divisi','tanggal_mulai'].includes(i.name));
+document.querySelectorAll('#authFields input').forEach(i=>i.required=!isTamu);
+}
+jenisReg.onchange=toggleJenis;
+toggleJenis();
+let stream=null;
+let blobDepan=null, blobKiri=null, blobKanan=null;
+function setSrc(){
+const n=[blobDepan&&'depan',blobKiri&&'kiri',blobKanan&&'kanan'].filter(Boolean).join('+')||'belum ada';
+srcInfo.textContent='Wajah: '+n+'. Isi data lalu ambil Depan + Kiri + Kanan.';
+}
+function snap(slot,imgId){
+if(!stream){startCam();msg.textContent='Menyalakan kamera dulu.';return;}
+if(!video.videoWidth){msg.textContent='Tunggu gambar muncul.';return;}
+canvas.getContext('2d').save();canvas.getContext('2d').translate(canvas.width,0);canvas.getContext('2d').scale(-1,1);canvas.getContext('2d').drawImage(video,0,0,canvas.width,canvas.height);canvas.getContext('2d').restore();
+canvas.toBlob(b=>{
+if(slot==='depan')blobDepan=b;else if(slot==='kiri')blobKiri=b;else blobKanan=b;
+const img=document.getElementById(imgId);img.src=URL.createObjectURL(b);img.style.display='block';
+setSrc();msg.textContent='Foto '+slot+' diambil. Lanjut: depan, kiri, kanan.';
+},'image/jpeg',0.9);
+}
+document.getElementById('btnCaptureDepan').onclick=()=>snap('depan','previewDepan');
+document.getElementById('btnCaptureKiri').onclick=()=>snap('kiri','previewKiri');
+document.getElementById('btnCaptureKanan').onclick=()=>snap('kanan','previewKanan');
+function bindUpload(id,slot,imgId){
+document.getElementById(id).onchange=(e)=>{
+const f=e.target.files[0];if(!f)return;
+if(!/^image\/(jpeg|png|jpg)$/.test(f.type)){msg.textContent='File harus JPG/PNG.';e.target.value='';return;}
+if(f.size>2*1024*1024){msg.textContent='File maksimal 2MB.';e.target.value='';return;}
+if(slot==='depan')blobDepan=f;else if(slot==='kiri')blobKiri=f;else blobKanan=f;
+const img=document.getElementById(imgId);img.src=URL.createObjectURL(f);img.style.display='block';
+setSrc();
+};
+}
+bindUpload('fileDepan','depan','previewDepan');bindUpload('fileKiri','kiri','previewKiri');bindUpload('fileKanan','kanan','previewKanan');
+document.getElementById('btnRetake').onclick=()=>{
+blobDepan=blobKiri=blobKanan=null;
+['fileDepan','fileKiri','fileKanan'].forEach(i=>document.getElementById(i).value='');
+['previewDepan','previewKiri','previewKanan'].forEach(i=>document.getElementById(i).style.display='none');
+setSrc();msg.textContent='Ulangi ambil foto.';
+};
+if(location.protocol.indexOf('http')===0){try{var ab=document.getElementById('apiBase');if(ab&&/localhost:8000/.test(ab.value)&&location.origin.indexOf('localhost:8000')<0)ab.value=location.origin+'/api';}catch(_){}}
+document.getElementById('form').onsubmit=async(e)=>{
+e.preventDefault();
+const btn=e.target.querySelector('button[type="submit"]');
+const jenis=document.getElementById('jenisReg').value;
+if(!blobDepan){msg.textContent='Ambil/upload foto depan dulu (wajib).';return;}
+const fd=new FormData(e.target);
+fd.append('foto_wajah_depan',blobDepan,blobDepan.name||'depan.jpg');
+fd.append('foto',blobDepan,blobDepan.name||'depan.jpg');
+if(blobKiri)fd.append('foto_wajah_kiri',blobKiri,blobKiri.name||'kiri.jpg');
+if(blobKanan)fd.append('foto_wajah_kanan',blobKanan,blobKanan.name||'kanan.jpg');
+if(ktpBlob){fd.append('foto_ktp',ktpBlob,ktpName||'ktp.jpg');}
+async function send(url,body){
+const ctl=new AbortController();
+const timer=setTimeout(()=>ctl.abort(),45000);
+try{
+const res=await fetch(url,{method:'POST',body:body,headers:{'Accept':'application/json'},signal:ctl.signal});
+const txt=await res.text();
+let json=null;
+try{json=JSON.parse(txt);}catch(_){}
+if(!res.ok){
+const det=json&&(json.error&&(json.error.details||json.error.message)||json.message);
+const detTxt=det?(typeof det==='string'?det:JSON.stringify(det,null,2)):(txt||('HTTP '+res.status)).slice(0,500);
+msg.textContent='Gagal (HTTP '+res.status+'): '+detTxt;
+return null;
+}
+return json||{raw:txt};
+}catch(err){
+if(err&&err.name==='AbortError')msg.textContent='Timeout 45 detik: server sibuk (terminal/enroll lambat). Data mungkin sudah tersimpan — cek /admin/peserta lalu kirim ulang wajah bila Terminal Gagal.';
+else msg.textContent='Tidak bisa hubungi API ('+(err&&err.message||err)+'). Cek :8000 jalan + kolom API Base URL sama dengan alamat web ini.';
+return null;
+}finally{clearTimeout(timer);}
+}
+if(btn)btn.disabled=true;
+msg.textContent='Mengirim...';
+try{
+const base=document.getElementById('apiBase').value.replace(/\/$/,'');
+if(jenis==='tamu'){
+const tfd=new FormData();
+['nama_lengkap','nik','alamat','instansi','no_telp','tujuan','bertemu'].forEach(k=>{const v=fd.get(k);if(v)tfd.append(k==='nama_lengkap'?'nama':k,v);});
+tfd.append('foto_wajah_depan',blobDepan,blobDepan.name||'depan.jpg');
+if(blobKiri)tfd.append('foto_wajah_kiri',blobKiri,blobKiri.name||'kiri.jpg');
+if(blobKanan)tfd.append('foto_wajah_kanan',blobKanan,blobKanan.name||'kanan.jpg');
+const json=await send(base+'/tamu/kunjungan-publik',tfd);
+if(json)msg.textContent=JSON.stringify(json,null,2);
+return;
+}
+const json=await send(base+'/auth/register',fd);
+if(json)msg.textContent=JSON.stringify(json,null,2);
+}finally{if(btn)btn.disabled=false;}
+};
+document.getElementById('btnStart').onclick=startCam;
+async function startCam(){
+try{
+if(stream&&stream.active)return;
+if(!window.isSecureContext){msg.textContent='DIBLOKIR: buka via http://localhost:8000/registrasi (jangan file://).';return;}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){msg.textContent='Browser tidak mendukung kamera. Pakai Chrome/Edge terbaru.';return;}
+try{stream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:640},height:{ideal:360}},audio:false});}
+catch(e){if(e&&(e.name==='OverconstrainedError'||e.name==='ConstraintNotSatisfiableError')){stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}else{throw e;}}
+video.muted=true;video.srcObject=stream;
+try{await video.play();}catch(_){}
+msg.textContent='Kamera aktif. Ambil Depan, Kiri, Kanan berurutan.';
+}catch(e){
+if(e.name==='NotAllowedError')msg.textContent='Izin kamera DITOLAK (tersimpan). Klik ikon kamera di address bar > Allow.';
+else if(e.name==='NotFoundError')msg.textContent='Tidak ada kamera terdeteksi.';
+else if(e.name==='NotReadableError')msg.textContent='Kamera dipakai aplikasi lain. Tutup dulu lalu klik lagi.';
+else msg.textContent='Gagal akses kamera: '+e.name+' - '+e.message;
+}
+}
+startCam();
+// --- Scan KTP via webcam/upload + OCR publik (auto tiap 2 dtk saat stabil) ---
+const ktpVideo=document.getElementById('ktpVideo');
+const ktpCanvas=document.getElementById('ktpCanvas');
+const ktpPreview=document.getElementById('ktpPreview');
+const ktpInfo=document.getElementById('ktpInfo');
+const ktpConf=document.getElementById('ktpConf');
+const ktpFileInput=document.getElementById('ktpFileInput');
+const ktpAuto=document.getElementById('ktpAuto');
+let ktpStream=null;
+let ktpBlob=null;
+let ktpName='';
+let ktpBusy=false;
+let ktpCooldown=0;
+let ktpLocked=false;
+let ktpFirstScanDone=false;
+let ktpLastHash=0;
+let ktpStable=0;
+let ktpTimer=null;
+function fill(name,val){
+if(val===null||val===undefined||val==='')return;
+const el=document.querySelector('#form [name="'+name+'"]');
+if(el)el.value=val;
+}
+function clearKtpFields(){
+['nik','nama_lengkap','tempat_lahir','tanggal_lahir','alamat'].forEach(n=>{
+const el=document.querySelector('#form [name="'+n+'"]');
+if(el){el.value='';el.style.borderColor='';el.style.background='';}
+});
+if(ktpConf){ktpConf.textContent='';ktpConf.style.display='none';}
+}
+function markMissing(missing){
+if(!missing)return;
+(missing||[]).forEach((n,i)=>{
+const el=document.querySelector('#form [name="'+n+'"]');
+if(el){el.style.borderColor='#f87171';el.style.background='#fef2f2';el.placeholder='tidak terbaca — isi manual';if(i===0)try{el.focus();}catch(_){}}
+});
+}
+function showRawLines(lines){
+if(!lines||!lines.length||!ktpInfo)return;
+ktpInfo.textContent+=' [Teks terbaca: '+lines.slice(0,8).join(' | ')+']';
+}
+function showConf(fields){
+if(!fields||!ktpConf)return;
+const parts=[];
+[['nik','NIK'],['nama_lengkap','Nama'],['tanggal_lahir','TTL'],['alamat','Alamat']].forEach(([k,l])=>{
+if(fields[k]&&fields[k].value)parts.push(l+' '+Math.round((fields[k].confidence||0)*100)+'%');
+});
+if(parts.length){ktpConf.textContent='Tingkat baca: '+parts.join(' · ');ktpConf.style.display='block';}
+}
+function stopKtpCamera(){
+if(ktpTimer){clearInterval(ktpTimer);ktpTimer=null;}
+try{if(ktpStream)ktpStream.getTracks().forEach(t=>t.stop());}catch(_){}
+if(ktpVideo)ktpVideo.srcObject=null;
+ktpStream=null;
+}
+function roiBlob(cb){
+const guide=document.getElementById('ktpGuideBox');
+if(!ktpVideo.videoWidth||!guide)return;
+const vw=ktpVideo.videoWidth,vh=ktpVideo.videoHeight;
+const rectVideo=ktpVideo.getBoundingClientRect(),rectGuide=guide.getBoundingClientRect();
+const scale=Math.min(rectVideo.width/vw,rectVideo.height/vh);
+const dispW=vw*scale,dispH=vh*scale;
+const offX=rectVideo.left+(rectVideo.width-dispW)/2;
+const offY=rectVideo.top+(rectVideo.height-dispH)/2;
+let sx=Math.round((rectGuide.left-offX)/scale),sy=Math.round((rectGuide.top-offY)/scale);
+let w=Math.round(rectGuide.width/scale),h=Math.round(rectGuide.height/scale);
+sx=Math.max(0,sx);sy=Math.max(0,sy);w=Math.min(vw-sx,w);h=Math.min(vh-sy,h);
+if(w<50||h<50){ktpInfo.textContent='Box di luar gambar. Paskan KTP dalam sudut.';return;}
+ktpCanvas.width=w;ktpCanvas.height=h;
+ktpCanvas.getContext('2d').drawImage(ktpVideo,sx,sy,w,h,0,0,w,h);
+ktpCanvas.toBlob(cb,'image/jpeg',0.92);
+}
+function hashFrame(){
+try{
+const c=document.createElement('canvas');c.width=32;c.height=32;
+const x=c.getContext('2d');x.drawImage(ktpVideo,0,0,32,32);
+const d=x.getImageData(0,0,32,32).data;let s=0;
+for(let i=0;i<d.length;i+=16)s+=d[i];
+return s;
+}catch(e){return 0;}
+}
+function doAutoCapture(){
+roiBlob(b=>{
+if(!b){ktpInfo.textContent='Gagal ambil gambar. Coba lagi.';return;}
+ktpBlob=b;ktpName='ktp-auto.jpg';
+ktpPreview.src=URL.createObjectURL(b);
+ktpPreview.style.display='block';
+sendKtp(b,ktpName,true);
+});
+}
+function autoTick(){
+if(!ktpAuto||!ktpAuto.checked)return;
+if(ktpLocked)return;
+if(!ktpStream||!ktpVideo.videoWidth||ktpBusy)return;
+if(Date.now()<ktpCooldown)return;
+if(!ktpFirstScanDone){ktpFirstScanDone=true;ktpInfo.textContent='Scan pertama otomatis...';doAutoCapture();return;}
+const h=hashFrame();
+if(Math.abs(h-ktpLastHash)<600)ktpStable++;else ktpStable=0;
+ktpLastHash=h;
+if(ktpStable<2){ktpInfo.textContent='Arahkan & tahan KTP dalam kotak...';return;}
+ktpStable=0;
+doAutoCapture();
+}
+async function sendKtp(blob,name,isAuto){
+if(ktpBusy)return;
+ktpBusy=true;
+const fd=new FormData();
+fd.append('foto',blob,name||'ktp.jpg');
+ktpInfo.textContent=isAuto?'Auto-scan: membaca KTP...':'Membaca KTP...';
+try{
+const base=document.getElementById('apiBase').value.replace(/\/$/,'');
+const res=await fetch(base+'/ocr-ktp-public',{method:'POST',body:fd,headers:{'Accept':'application/json'}});
+const json=await res.json();
+if(!json.success){
+let hint=json.error&&json.error.message||'tidak terbaca.';
+const code=json.error&&json.error.code;
+if(code==='OCR_SERVICE_DOWN')hint+=' Pastikan face-service jalan.';
+else if(code==='OCR_NOT_INSTALLED')hint+=' Install: pip install -r requirements.txt.';
+else if(/terlalu kecil|blur\/goyang|tidak terbaca/.test(hint))hint+=' Dekatkan KTP penuhi kotak, tahan diam 2 detik, terang tanpa pantulan.';
+else hint+=' Paskan KTP dalam kotak — atau isi manual.';
+ktpInfo.textContent=(isAuto?'Auto-scan gagal: KTP tidak terbaca: ':'KTP tidak terbaca: ')+hint;
+const rl=(json.data&&json.data.raw_lines)||(json.error&&json.error.raw_lines);
+if(rl)showRawLines(rl);
+ktpBusy=false;
+return;
+}
+const d=json.data||{};
+clearKtpFields();
+fill('nik',d.nik);fill('nama_lengkap',d.nama_lengkap);fill('tempat_lahir',d.tempat_lahir);fill('tanggal_lahir',d.tanggal_lahir);fill('alamat',d.alamat);
+showConf(d.fields);
+const miss=d.missing||['nik','nama_lengkap','tempat_lahir','tanggal_lahir','alamat'].filter(k=>!d[k]);
+markMissing(miss);
+ktpInfo.textContent='KTP terbaca otomatis (keyakinan '+(d.confidence||d.ocr_confidence||'-')+').'+(miss.length?' Kurang: '+miss.join(', ')+' — isi manual (kotak merah).':' Semua terbaca.')+' Kamera mati — klik Ulangi untuk scan ulang.';
+showRawLines(d.raw_lines);
+stopKtpCamera();
+ktpLocked=true;
+if(ktpAuto)ktpAuto.checked=false;
+ktpCooldown=Date.now()+999999999;
+}catch(err){ktpInfo.textContent='OCR gagal: '+err.message+'. Isi manual saja.';}
+ktpBusy=false;
+}
+document.getElementById('btnKtpStart').onclick=async()=>{
+try{
+if(ktpStream&&ktpStream.active)return;
+if(!window.isSecureContext){ktpInfo.textContent='DIBLOKIR: buka via http://localhost:8000/registrasi (jangan file://).';return;}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ktpInfo.textContent='Browser tidak mendukung kamera.';return;}
+try{ktpStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});}
+catch(e){ktpStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+ktpVideo.muted=true;ktpVideo.srcObject=ktpStream;
+try{await ktpVideo.play();}catch(_){}
+ktpInfo.textContent='Kamera KTP aktif. Paskan KTP dalam kotak — otomatis terbaca tiap 2 detik.';
+ktpLocked=false;
+ktpFirstScanDone=false;
+ktpStable=0;
+ktpCooldown=0;
+if(ktpAuto)ktpAuto.checked=true;
+if(!ktpTimer)ktpTimer=setInterval(autoTick,2000);
+}catch(e){ktpInfo.textContent='Gagal akses kamera: '+e.name+' - '+e.message;}
+};
+document.getElementById('btnKtpScan').onclick=()=>{
+if(!ktpStream){ktpInfo.textContent='Nyalakan kamera KTP dulu.';return;}
+if(!ktpVideo.videoWidth){ktpInfo.textContent='Tunggu gambar kamera muncul dulu.';return;}
+roiBlob(b=>{
+if(!b){ktpInfo.textContent='Gagal ambil gambar.';return;}
+ktpBlob=b;ktpName='ktp-webcam.jpg';
+ktpPreview.src=URL.createObjectURL(b);
+ktpPreview.style.display='block';
+sendKtp(b,ktpName,false);
+});
+};
+document.getElementById('btnKtpRetake').onclick=async()=>{
+ktpBlob=null;ktpName='';
+ktpFileInput.value='';
+clearKtpFields();
+ktpLocked=false;
+ktpFirstScanDone=false;
+ktpStable=0;
+ktpCooldown=0;
+if(ktpAuto)ktpAuto.checked=true;
+if(!ktpStream||!ktpStream.active){
+try{
+if(!window.isSecureContext){ktpInfo.textContent='DIBLOKIR: buka via http://localhost:8000/registrasi (jangan file://).';return;}
+if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){ktpInfo.textContent='Browser tidak mendukung kamera.';return;}
+try{ktpStream=await navigator.mediaDevices.getUserMedia({video:{width:{ideal:1280},height:{ideal:720}},audio:false});}
+catch(e){ktpStream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});}
+ktpVideo.muted=true;ktpVideo.srcObject=ktpStream;
+try{await ktpVideo.play();}catch(_){}
+}catch(e){ktpInfo.textContent='Gagal akses kamera: '+e.name+' - '+e.message;return;}
+}
+if(!ktpTimer)ktpTimer=setInterval(autoTick,2000);
+ktpPreview.style.display='none';
+ktpInfo.textContent='Ulangi: arahkan KTP lalu Scan, atau upload file.';
+};
+ktpFileInput.onchange=()=>{
+const f=ktpFileInput.files[0];
+if(!f)return;
+if(!/^image\/(jpeg|png)$/.test(f.type||'')){ktpInfo.textContent='File KTP harus JPG/PNG.';ktpFileInput.value='';return;}
+if(f.size>8*1024*1024){ktpInfo.textContent='File KTP maksimal 8MB.';ktpFileInput.value='';return;}
+if(ktpTimer){clearInterval(ktpTimer);ktpTimer=null;}
+if(ktpAuto)ktpAuto.checked=false;
+ktpInfo.textContent='File dipilih: '+f.name+' ('+Math.round(f.size/1024)+' KB). Membaca...';
+ktpBlob=f;ktpName=f.name;
+ktpPreview.src=URL.createObjectURL(f);
+ktpPreview.style.display='block';
+sendKtp(f,f.name);
+};
+</script>
+</body>
+</html>

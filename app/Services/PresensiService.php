@@ -18,16 +18,20 @@ class PresensiService
 
     protected $settings;
 
+    protected $hariKerja;
+
     public function __construct(
         PresensiRepository $presensiRepo,
         PesertaRepository $pesertaRepo,
         FaceService $faceService,
-        ?SettingService $settings = null
+        ?SettingService $settings = null,
+        HariKerjaService $hariKerja
     ) {
         $this->presensiRepo = $presensiRepo;
         $this->pesertaRepo = $pesertaRepo;
         $this->faceService = $faceService;
         $this->settings = $settings;
+        $this->hariKerja = $hariKerja;
     }
 
     protected function jam(): array
@@ -71,6 +75,7 @@ class PresensiService
 
     public function presensiMasuk($file, $pesertaId = null): ?array
     {
+        if ($this->hariKerja->isLibur()) throw new \Exception($this->hariKerja->alasan() ?: 'Hari libur', 422);
         $faceRequired = $this->needFace();
         $recognitionResult = $faceRequired ? $this->faceService->recognizeFace($file) : null;
 
@@ -112,6 +117,8 @@ class PresensiService
         $filename = 'presensi/in/'.$pesertaId.'_'.Carbon::now()->format('Ymd_His').'.jpg';
         $path = $faceRequired || $file ? Storage::disk('public')->putFileAs('', $file, $filename) : null;
 
+        
+
         // 5. Status ikut jam di Pengaturan (DB) — masuk s/d masuk_akhir, lalu terlambat s/d terlambat_akhir
         $j = $this->jam();
         $now = Carbon::now();
@@ -134,6 +141,8 @@ class PresensiService
         } else {
             throw new \Exception('Di luar rentang check-in '.$j['masuk_awal'].'-'.$j['terlambat_akhir'], 422);
         }
+
+
 
         // 6. Simpan presensi
         $presensiData = [
@@ -159,6 +168,7 @@ class PresensiService
 
     public function presensiKeluar(string $presensiId, $file): ?array
     {
+        if ($this->hariKerja->isLibur()) throw new \Exception($this->hariKerja->alasan() ?: 'Hari libur', 422);
         // 1. Cek presensi
         $presensi = $this->presensiRepo->findById($presensiId);
 
@@ -304,14 +314,28 @@ class PresensiService
         return $this->presensiRepo->paginateByCatatan(strtoupper($jenis), $limit, $page, $extra);
     }
 
-    public function catatPengajuan(int|string $pesertaId, string $tanggal, string $jenis, ?string $keterangan = null): Presensi
+    public function catatPengajuan(int|string $pesertaId, string $tanggal, string $jenis, ?string $keterangan = null, ?\App\Models\User $user = null): Presensi
     {
         $jenis = strtoupper($jenis);
         if (! in_array($jenis, ['IZIN', 'SAKIT', 'ALPA'], true)) {
             throw new \Exception('Jenis pengajuan tidak valid', 422);
         }
 
+        $peserta = \App\Models\PesertaMagang::find($pesertaId);
+        if (!$peserta) throw new \Exception('Peserta tidak ditemukan', 404);
+
+        if ($user && $user->role === \App\Models\User::ROLE_PEMBIMBING && $peserta->pembimbing_user_id !== $user->id) {
+            throw new \Exception('Anda tidak memiliki izin untuk peserta ini', 403);
+        }
+
         $date = Carbon::parse($tanggal)->startOfDay();
+
+        // 0. Tanggal libur tidak butuh pengajuan izin/sakit/alpa (konsisten dengan presensi masuk/keluar)
+        if ($this->hariKerja->isLibur($date)) {
+            $alasan = $this->hariKerja->alasan($date) ?: 'Hari libur';
+
+            throw new \Exception('Tanggal '.$date->format('d/m/Y').' adalah hari libur ('.$alasan.'), pengajuan '.$jenis.' tidak diperlukan', 422);
+        }
 
         // 1. Cek apakah sudah ada check-in nyata (bukan pengajuan) di tanggal tersebut
         $existing = Presensi::where('peserta_id', $pesertaId)
@@ -336,18 +360,22 @@ class PresensiService
         return $this->presensiRepo->create([
             'peserta_id' => $pesertaId,
             'waktu_in' => $date,
-            'status' => Presensi::STATUS_MASUK,
+            'status' => $jenis, // Menggunakan $jenis langsung (IZIN, SAKIT, atau ALPA)
             'catatan' => $jenis.'|Menunggu|'.($keterangan ?: '-'),
             'catatan_masuk' => $jenis.'|Menunggu|'.($keterangan ?: '-'),
             'catatan_keluar' => null,
-        ]);
+        ]); 
     }
 
-    public function hapusPengajuan(string $id): bool
+    public function hapusPengajuan(string $id, ?\App\Models\User $user = null): bool
     {
         $presensi = $this->presensiRepo->findById($id);
         if (! $presensi) {
             return false;
+        }
+
+        if ($user && $user->role === \App\Models\User::ROLE_PEMBIMBING && $presensi->peserta?->pembimbing_user_id !== $user->id) {
+            throw new \Exception('Anda tidak memiliki izin untuk peserta ini', 403);
         }
 
         $cat = (string) ($presensi->catatan_masuk ?? $presensi->catatan ?? '');
@@ -358,18 +386,28 @@ class PresensiService
         return $presensi->delete();
     }
 
-    public function putusanPengajuan(string $id, string $putusan): bool
+    public function putusanPengajuan(string $id, string $putusan, ?\App\Models\User $user = null): bool
     {
         $presensi = $this->presensiRepo->findById($id);
         if (! $presensi || ! str_contains((string) $presensi->catatan, '|')) {
             return false;
         }
+
+        if ($user && $user->role === \App\Models\User::ROLE_PEMBIMBING && $presensi->peserta?->pembimbing_user_id !== $user->id) {
+            throw new \Exception('Anda tidak memiliki izin untuk peserta ini', 403);
+        }
+
         if (! in_array($putusan, ['Disetujui', 'Ditolak', 'Menunggu'], true)) {
             throw new \Exception('Putusan tidak valid', 422);
         }
         $parts = explode('|', (string) $presensi->catatan, 3);
         $parts[1] = $putusan;
 
-        return $this->presensiRepo->update($id, ['catatan' => implode('|', $parts), 'catatan_masuk' => implode('|', $parts)]);
-    }
+        $status = $parts[0]; // Ambil jenis dari IZIN|SAKIT|ALPA
+        return $this->presensiRepo->update($id, [
+            'catatan' => implode('|', $parts),
+            'catatan_masuk' => implode('|', $parts),
+            'status' => $putusan === 'Disetujui' ? $status : ($putusan === 'Ditolak' ? 'ALPA' : $status),
+        ]);   
+     }
 }
