@@ -83,6 +83,10 @@ class ActivationController extends Controller
 
             // Notifikasi dikirim setelah transaksi commit; kegagalan kirim tidak membatalkan aktivasi.
             if ($activatedUser) {
+                // Simpan konteks role terverifikasi ke session server (hanya role,
+                // tanpa password/token) agar tombol kembali mengarah ke login yang benar.
+                $request->session()->put('post_activation_role', $activatedUser->role);
+
                 try {
                     app(UserAccountNotificationService::class)->sendPasswordChanged($activatedUser);
                 } catch (\Throwable $e) {

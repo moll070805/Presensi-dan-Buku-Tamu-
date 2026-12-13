@@ -3,6 +3,16 @@
     $instansi = trim((string) ($settings['app.instansi'] ?? '')) ?: 'Diskominsa Aceh';
     $logoPath = trim((string) ($settings['app.logo'] ?? ''));
     $logoUrl = $logoPath !== '' ? asset('storage/'.ltrim(str_replace('public/', '', $logoPath), '/')) : null;
+
+    // Role hanya diambil dari konteks session server yang disimpan backend
+    // setelah aktivasi berhasil — bukan dari query string/input pengguna.
+    $postActivationRole = session('post_activation_role');
+    $loginUrl = \App\Support\LoginRedirect::forRole(
+        in_array($postActivationRole, ['admin', 'pembimbing', 'kabid', 'petugas', 'peserta'], true) ? $postActivationRole : null
+    );
+    $loginLabel = \App\Support\LoginRedirect::labelForRole(
+        in_array($postActivationRole, ['admin', 'pembimbing', 'kabid', 'petugas', 'peserta'], true) ? $postActivationRole : null
+    );
 @endphp
 <!DOCTYPE html>
 <html lang="id">
@@ -126,8 +136,8 @@
                 </div>
             </div>
 
-            <a href="/absensi/login" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#203DA3] px-5 py-4 text-sm font-extrabold uppercase tracking-wide text-white shadow-lg shadow-blue-700/25 transition hover:bg-[#1B3389] focus:outline-none focus:ring-4 focus:ring-blue-600/25">
-                Kembali ke Login
+            <a href="{{ $loginUrl }}" class="flex w-full items-center justify-center gap-2 rounded-2xl bg-[#203DA3] px-5 py-4 text-sm font-extrabold uppercase tracking-wide text-white shadow-lg shadow-blue-700/25 transition hover:bg-[#1B3389] focus:outline-none focus:ring-4 focus:ring-blue-600/25">
+                {{ $loginLabel }}
                 <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3"/></svg>
             </a>
         </div>

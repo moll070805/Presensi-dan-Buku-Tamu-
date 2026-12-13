@@ -1,11 +1,11 @@
 @extends('layouts.guest')
 
-@section('title', $isAdmin ? 'Login Admin' : 'Login Peserta Magang')
+@section('title', $isAdmin ? 'Login Administrator' : 'Login Peserta Magang')
 
 @section('content')
 <div class="mx-auto w-full max-w-md">
     <div class="rounded-xl bg-white p-8 shadow-md">
-        <h1 class="text-center text-xl font-bold text-[#172554]">{{ $isAdmin ? 'Login Admin' : 'Login Peserta Magang' }}</h1>
+        <h1 class="text-center text-xl font-bold text-[#172554]">{{ $isAdmin ? 'Login Administrator' : 'Login Peserta Magang' }}</h1>
         <p class="mt-1 text-center text-sm text-slate-500">Masuk untuk mengakses sistem absensi.</p>
         <div id="login-error" class="mt-4 hidden rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700 ring-1 ring-red-200"></div>
         <form id="login-form" class="mt-6 space-y-4" data-admin="{{ $isAdmin ? '1' : '0' }}">

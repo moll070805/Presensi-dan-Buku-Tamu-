@@ -208,9 +208,10 @@ class UserAccountNotificationService
             'email' => $user->email,
             'phone' => PhoneNumber::normalize($user->no_telp),
             'activation_token' => $user->activation_token,
-            'activation_url' => rtrim((string) config('app.url'), '/') .'/aktivasi-akun?token='.$user->activation_token,
+            'activation_url' => rtrim((string) config('app.url'), '/').'/aktivasi-akun?token='.$user->activation_token,
             'status' => $user->is_active ? 'Aktif' : 'Tidak Aktif',
             'created_at' => $user->created_at,
+            'changed_at' => now('Asia/Jakarta')->format('d/m/Y H:i').' WIB',
         ];
     }
 

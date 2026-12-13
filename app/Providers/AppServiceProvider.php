@@ -9,6 +9,8 @@ use App\Repositories\TamuFaceRepository;
 use App\Repositories\TamuRepository;
 use App\Services\FaceService;
 use App\Services\TamuService;
+use Illuminate\Routing\UrlGenerator;
+use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -40,6 +42,24 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Production assets must be same-origin relative URLs so they load
+        // through localhost AND the Cloudflare Tunnel origin alike.
+        // (Dev mode with the `hot` file keeps the Vite dev-server URLs.)
+        if (! file_exists(public_path('hot'))) {
+            Vite::createAssetPathsUsing(
+                fn (string $path, ?bool $secure = null): string => '/'.ltrim($path, '/')
+            );
+
+            // asset() must also stay relative to the current origin in production.
+            $this->app->extend('url', function ($url, $app) {
+                return new class($app['router']->getRoutes(), $app['request']) extends UrlGenerator
+                {
+                    public function asset($path, $secure = null)
+                    {
+                        return '/'.ltrim($path, '/');
+                    }
+                };
+            });
+        }
     }
 }

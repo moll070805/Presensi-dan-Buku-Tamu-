@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Rules\IndonesianPhone;
 use App\Services\UserAccountNotificationService;
 use App\Services\WhatsAppOtpService;
+use App\Support\LoginRedirect;
 use App\Support\PhoneNumber;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
@@ -18,8 +19,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Illuminate\View\View;
 
 class PasswordResetController extends Controller
 {
@@ -285,9 +288,19 @@ class PasswordResetController extends Controller
                 }
             }
 
+            // Role berasal dari akun terverifikasi di database (bukan input pengguna);
+            // URL sukses ditandatangani agar konteks role tidak dapat dipalsukan.
+            $redirectUrl = URL::signedRoute('password.success', [
+                'role' => $resetUser?->role,
+            ]);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Password berhasil diubah. Silakan login dengan password baru.',
+                'data' => [
+                    'redirect_url' => $redirectUrl,
+                    'login_url' => LoginRedirect::forRole($resetUser?->role),
+                ],
             ]);
         } catch (\Exception $e) {
             $status = isset($e->status) ? (int) $e->status : 500;
@@ -304,6 +317,22 @@ class PasswordResetController extends Controller
                 ],
             ], $status);
         }
+    }
+
+    public function success(Request $request): View
+    {
+        // Route ini dilindungi middleware `signed`, jadi role pada query
+        // hanya dapat berasal dari redirect_url yang diterbitkan backend
+        // setelah reset password berhasil. Validasi ulang terhadap daftar
+        // role yang dikenal sebelum dipakai untuk tombol login.
+        $allowedRoles = ['admin', 'pembimbing', 'kabid', 'petugas', 'peserta'];
+        $role = (string) $request->query('role', '');
+        $loginUrl = LoginRedirect::forRole(in_array($role, $allowedRoles, true) ? $role : null);
+
+        return view('auth.reset-success', [
+            'loginUrl' => $loginUrl,
+            'loginLabel' => LoginRedirect::labelForRole(in_array($role, $allowedRoles, true) ? $role : null),
+        ]);
     }
 
     public function resendOtp(Request $request): JsonResponse

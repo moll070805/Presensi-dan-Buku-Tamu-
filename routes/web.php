@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\ActivationController;
+use App\Http\Controllers\Api\PasswordResetController;
 use Illuminate\Support\Facades\Route;
 
 // HEALTH CHECK
@@ -45,9 +46,9 @@ Route::get('/atur-password-baru', function () {
     return view('auth.reset-password');
 })->name('password.reset');
 
-Route::get('/password-berhasil', function () {
-    return view('auth.reset-success');
-})->name('password.success');
+Route::get('/password-berhasil', [PasswordResetController::class, 'success'])
+    ->middleware('signed')
+    ->name('password.success');
 
 // Account Activation Routes
 Route::get('/aktivasi-akun', [ActivationController::class, 'show'])->name('activation.show');
