@@ -119,6 +119,18 @@
             <div><label class="text-xs font-medium text-slate-700">Pembimbing Lembaga</label><input name="pembimbing_lembaga" id="f-pembimbing_lembaga" maxlength="100" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm" placeholder="Nama pembimbing dari kampus/lembaga"></div>
             <div><label class="text-xs font-medium text-slate-700">Tanggal Mulai *</label><input name="tanggal_mulai" type="date" required class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
             <div><label class="text-xs font-medium text-slate-700">Tanggal Selesai</label><input name="tanggal_selesai" type="date" class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"></div>
+            <input type="hidden" name="notify_email" value="0">
+            <input type="hidden" name="notify_whatsapp" value="0">
+            <div class="sm:col-span-2 flex items-start gap-2 mt-2">
+                <div class="flex items-center">
+                    <input type="checkbox" name="notify_email" id="notify_email" checked class="mt-0.5 accent-emerald-600">
+                    <label for="notify_email" class="ml-1 text-xs text-slate-600">Kirim notifikasi melalui Gmail</label>
+                </div>
+                <div class="flex items-center">
+                    <input type="checkbox" name="notify_whatsapp" id="notify_whatsapp" checked class="mt-0.5 accent-emerald-600">
+                    <label for="notify_whatsapp" class="ml-1 text-xs text-slate-600">Kirim notifikasi melalui WhatsApp</label>
+                </div>
+            </div>
             <div class="sm:col-span-2 mt-2 flex justify-end gap-2">
                 <button type="button" id="modal-batal" class="rounded-lg border border-slate-300 px-4 py-2 text-sm text-slate-600">Batal</button>
                 <button type="submit" class="rounded-lg bg-emerald-600 px-5 py-2 text-sm font-semibold text-white hover:bg-emerald-700">Simpan & Lanjut →</button>

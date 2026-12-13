@@ -79,9 +79,11 @@ class PresensiRepository
             ->first();
     }
 
-    public function paginate(int $limit = 10, int $page = 1, array $filters = [])
+    public function paginate(int $limit = 10, int $page = 1, array $filters = [], string $order = 'desc')
     {
-        $query = Presensi::with('peserta');
+        $query = Presensi::with(['peserta' => function ($q) {
+            $q->with('pembimbing.pegawai');
+        }]);
 
         if (isset($filters['peserta_id'])) {
             $query->where('peserta_id', $filters['peserta_id']);
@@ -120,7 +122,7 @@ class PresensiRepository
             });
         }
 
-        return $query->orderBy('waktu_in', 'desc')
+        return $query->orderBy('waktu_in', $order === 'asc' ? 'asc' : 'desc')
             ->paginate($limit, ['*'], 'page', $page);
     }
 
@@ -134,8 +136,8 @@ class PresensiRepository
         } elseif (! empty($filters['status'])) {
             $query->where(function ($q) use ($jenis) {
                 $q->where('catatan_masuk', 'LIKE', $jenis.'|Menunggu|%')
-                  ->orWhere('catatan_masuk', 'LIKE', $jenis.'|Disetujui|%')
-                  ->orWhere('catatan_masuk', 'LIKE', $jenis.'|Ditolak|%');
+                    ->orWhere('catatan_masuk', 'LIKE', $jenis.'|Disetujui|%')
+                    ->orWhere('catatan_masuk', 'LIKE', $jenis.'|Ditolak|%');
             });
         } else {
             $query->where('catatan_masuk', 'LIKE', $jenis.'|Menunggu|%');
@@ -199,7 +201,7 @@ class PresensiRepository
             'masuk' => (clone $base)->where('status', Presensi::STATUS_MASUK)->where('catatan_masuk', 'NOT LIKE', '%|%')->count(),
             'terlambat' => (clone $base)->where(function ($q) {
                 $q->where('status', Presensi::STATUS_TERLAMBAT)
-                  ->orWhere('catatan_masuk', 'LIKE', 'Terlambat%');
+                    ->orWhere('catatan_masuk', 'LIKE', 'Terlambat%');
             })->count(),
             'keluar' => (clone $base)->whereNotNull('waktu_out')->count(),
             'izin' => (clone $base)->where('catatan_masuk', 'LIKE', 'IZIN|%')->count(),
@@ -207,7 +209,7 @@ class PresensiRepository
             'alpa' => (clone $base)->where('catatan_masuk', 'LIKE', 'ALPA|%')->count(),
             'pulang_cepat' => (clone $base)->where(function ($q) {
                 $q->where('is_pulang_cepat', true)
-                  ->orWhere('catatan_keluar', 'LIKE', 'Pulang cepat%');
+                    ->orWhere('catatan_keluar', 'LIKE', 'Pulang cepat%');
             })->count(),
         ];
     }

@@ -63,13 +63,14 @@ class Pegawai extends Model
     public static function generateEmployeeNo($nip = null): string
     {
         if ($nip) {
-            return 'PG' . $nip;
+            return 'PG'.$nip;
         }
         $last = self::orderBy('pegawai_id', 'desc')->first();
-        if (!$last || !preg_match('/^PG(\d+)$/', $last->employee_no, $matches)) {
+        if (! $last || ! preg_match('/^PG(\d+)$/', $last->employee_no, $matches)) {
             return 'PG01';
         }
         $num = (int) $matches[1] + 1;
-        return 'PG' . str_pad($num, 2, '0', STR_PAD_LEFT);
+
+        return 'PG'.str_pad($num, 2, '0', STR_PAD_LEFT);
     }
 }

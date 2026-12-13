@@ -30,7 +30,9 @@ class HariLiburController extends Controller
     public function update(Request $request, int $id)
     {
         $holiday = HariLibur::find($id);
-        if (! $holiday) return response()->json(['success' => false, 'message' => 'Hari libur tidak ditemukan'], 404);
+        if (! $holiday) {
+            return response()->json(['success' => false, 'message' => 'Hari libur tidak ditemukan'], 404);
+        }
         $data = $request->validate([
             'tanggal' => ['sometimes', 'date', Rule::unique('hari_liburs', 'tanggal')->ignore($id)],
             'nama' => 'sometimes|string|max:150',
@@ -45,7 +47,9 @@ class HariLiburController extends Controller
     public function destroy(int $id)
     {
         $holiday = HariLibur::find($id);
-        if (! $holiday) return response()->json(['success' => false, 'message' => 'Hari libur tidak ditemukan'], 404);
+        if (! $holiday) {
+            return response()->json(['success' => false, 'message' => 'Hari libur tidak ditemukan'], 404);
+        }
         $holiday->delete();
 
         return response()->json(['success' => true, 'message' => 'Hari libur dihapus']);

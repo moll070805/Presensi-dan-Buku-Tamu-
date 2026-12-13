@@ -27,6 +27,9 @@ class User extends Authenticatable implements JWTSubject
         'is_active',
         'last_login_at',
         'pegawai_id',
+        'activation_token',
+        'activation_token_expires_at',
+        'is_activated',
     ];
 
     protected $hidden = [
@@ -38,6 +41,8 @@ class User extends Authenticatable implements JWTSubject
         'is_active' => 'boolean',
         'role' => 'string',
         'last_login_at' => 'datetime',
+        'activation_token_expires_at' => 'datetime',
+        'is_activated' => 'boolean',
     ];
 
     protected static function booted()
@@ -108,4 +113,52 @@ class User extends Authenticatable implements JWTSubject
         self::ROLE_PEMBIMBING,
         self::ROLE_KABID,
     ];
+
+    // Activation Token Methods
+    public static function generateActivationToken(): string
+    {
+        return bin2hex(random_bytes(32));
+    }
+
+    public function generateNewActivationToken(): void
+    {
+        $this->activation_token = self::generateActivationToken();
+        $this->activation_token_expires_at = now()->addHours(24);
+        $this->is_activated = false;
+        $this->save();
+    }
+
+    public function hasValidActivationToken(): bool
+    {
+        return $this->activation_token
+            && $this->activation_token_expires_at
+            && $this->activation_token_expires_at->isFuture()
+            && ! $this->is_activated;
+    }
+
+    public function activate(string $token): bool
+    {
+        if (! $this->hasValidActivationToken()) {
+            return false;
+        }
+
+        if (! hash_equals($this->activation_token, $token)) {
+            return false;
+        }
+
+        $this->activation_token = null;
+        $this->activation_token_expires_at = null;
+        $this->is_activated = true;
+        $this->is_active = true;
+        $this->save();
+
+        return true;
+    }
+
+    public function invalidateActivationToken(): void
+    {
+        $this->activation_token = null;
+        $this->activation_token_expires_at = null;
+        $this->save();
+    }
 }

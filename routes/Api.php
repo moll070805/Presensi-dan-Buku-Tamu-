@@ -4,8 +4,9 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CameraController;
 use App\Http\Controllers\Api\FaceController;
-use App\Http\Controllers\Api\HikEventController;
 use App\Http\Controllers\Api\HariLiburController;
+use App\Http\Controllers\Api\HikEventController;
+use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PegawaiController;
 use App\Http\Controllers\Api\PesertaController;
 use App\Http\Controllers\Api\PresensiController;
@@ -37,6 +38,12 @@ Route::get('/health', function () {
 Route::post('/auth/login', [AuthController::class, 'login']);
 Route::post('/auth/register', [AuthController::class, 'register']);
 Route::post('/auth/refresh', [AuthController::class, 'refresh']);
+
+// Password Reset (public, dengan throttle)
+Route::post('/auth/forgot-password', [PasswordResetController::class, 'sendOtp'])->middleware('throttle:5,1');
+Route::post('/auth/verify-otp', [PasswordResetController::class, 'verifyOtp'])->middleware('throttle:10,1');
+Route::post('/auth/reset-password', [PasswordResetController::class, 'resetPassword'])->middleware('throttle:5,1');
+Route::post('/auth/resend-otp', [PasswordResetController::class, 'resendOtp'])->middleware('throttle:3,1');
 
 // OCR KTP publik untuk halaman registrasi (throttle anti-spam, tanpa simpan file)
 Route::post('/ocr-ktp-public', [PesertaController::class, 'ocrKtp'])->middleware('throttle:10,1');
@@ -151,6 +158,7 @@ Route::group(['middleware' => ['jwt.app']], function () {
 
         // Presensi (laporan + hari ini)
         Route::get('/admin/presensi/laporan', [PresensiController::class, 'laporan']);
+        Route::get('/admin/presensi/laporan/pdf', [PresensiController::class, 'laporanPdf']);
         Route::get('/admin/presensi/today', [AdminController::class, 'presensiToday']);
 
         // Pengajuan izin/sakit/alpa (reuse tabel presensi kolom catatan "JENIS|Status|keterangan")
@@ -167,6 +175,7 @@ Route::group(['middleware' => ['jwt.app']], function () {
     Route::group(['middleware' => ['role:admin,pembimbing,kabid']], function () {
         Route::put('/admin/pengajuan/{id}/putusan', [PresensiController::class, 'putusanPengajuan']);
         Route::delete('/admin/pengajuan/{id}', [PresensiController::class, 'hapusPengajuan']);
+        Route::put('/admin/presensi/{id}/status', [PresensiController::class, 'editStatus']);
     });
 
     Route::group(['middleware' => ['role:admin,pembimbing,kabid']], function () {

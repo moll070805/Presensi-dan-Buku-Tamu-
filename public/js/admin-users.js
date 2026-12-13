@@ -160,6 +160,8 @@
             no_telp: f.no_telp.value.trim() || null,
             alamat: f.alamat.value.trim() || null,
             pegawai_id: f.pegawai_id.value ? Number(f.pegawai_id.value) : null,
+            notify_email: f.notify_email.checked,
+            notify_whatsapp: f.notify_whatsapp.checked,
         };
         if (roleKelola.indexOf(f.role.value) !== -1) payload.role = f.role.value;
         if (f.password.value) payload.password = f.password.value;

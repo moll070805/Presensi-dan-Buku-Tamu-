@@ -419,6 +419,8 @@
             fd.forEach(function(v, k) { if (typeof v === 'string') payload[k] = v.trim(); });
             Object.keys(payload).forEach(function(k) { if (payload[k] === '') delete payload[k]; });
         }
+        payload.notify_email = form.querySelector('input[name="notify_email"]').checked;
+        payload.notify_whatsapp = form.querySelector('input[name="notify_whatsapp"]').checked;
         var nikCheck = hasFile ? (fd.get('nik') || '') : (payload.nik || '');
         if (nikCheck && !/^[0-9]{16}$/.test(String(nikCheck).trim())) {
             window.Absensi.toast('NIK harus 16 digit angka.', 'error');

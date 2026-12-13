@@ -10,6 +10,7 @@ use App\Models\PesertaMagang;
 use App\Models\User;
 use App\Services\OcrService;
 use App\Services\PesertaService;
+use App\Services\UserAccountNotificationService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -20,16 +21,19 @@ class PesertaController extends Controller
 
     protected $ocrService;
 
+    protected $accountNotification;
+
     /**
      * Jalur kirim ulang yang MENIMPA wajah lama baru aktif sejak tanggal ini.
      * Sinkron sebelum itu hanya mencatat "sudah ada" tanpa mengganti, jadi tidak layak dipercaya.
      */
     protected const SINKRON_TERVERIFIKASI = '2026-11-29 00:00:00';
 
-    public function __construct(PesertaService $pesertaService, OcrService $ocrService)
+    public function __construct(PesertaService $pesertaService, OcrService $ocrService, UserAccountNotificationService $accountNotification)
     {
         $this->pesertaService = $pesertaService;
         $this->ocrService = $ocrService;
+        $this->accountNotification = $accountNotification;
     }
 
     public function ocrStatus()
@@ -299,7 +303,15 @@ class PesertaController extends Controller
                 'foto_wajah_depan' => 'nullable|image|max:4096|mimes:jpg,jpeg,png',
                 'foto_wajah_kiri' => 'nullable|image|max:4096|mimes:jpg,jpeg,png',
                 'foto_wajah_kanan' => 'nullable|image|max:4096|mimes:jpg,jpeg,png',
+                'no_telp' => 'nullable|string|max:30',
+                'notify_email' => 'sometimes|boolean',
+                'notify_whatsapp' => 'sometimes|boolean',
             ]);
+
+            $plainPassword = $validated['password'];
+            $notifyEmail = $request->boolean('notify_email', true);
+            $notifyWhatsapp = $request->boolean('notify_whatsapp', true);
+            unset($validated['notify_email'], $validated['notify_whatsapp']);
 
             $peserta = $this->pesertaService->createByAdmin($validated, $request->file('foto_ktp'), [
                 'foto_wajah_depan' => $request->file('foto_wajah_depan'),
@@ -311,12 +323,15 @@ class PesertaController extends Controller
                 $enroll = $this->pesertaService->enrollToTerminal($peserta->peserta_id);
             }
 
+            $notifications = app(UserAccountNotificationService::class)->sendCreated($peserta->user, $plainPassword, $notifyEmail, $notifyWhatsapp);
+
             return response()->json([
                 'success' => true,
                 'data' => array_merge($peserta->toMaskedArray(), ['enroll' => $enroll]),
                 'message' => $enroll && ($enroll['ok'] ?? false)
                     ? 'Peserta berhasil ditambahkan, wajah terkirim ke terminal — langsung bisa tap absensi'
                     : 'Peserta berhasil ditambahkan'.($enroll ? ', tapi wajah BELUM masuk terminal: '.($enroll['message'] ?? 'cek koneksi') : ' (lanjut ke langkah wajah)'),
+                'notifications' => $notifications,
             ], 201);
         } catch (ValidationException $e) {
             return response()->json([
@@ -453,10 +468,8 @@ class PesertaController extends Controller
                 ! $ident => 'belum pernah terkirim ke terminal',
                 $ident->status_sync === 'gagal' => 'pengiriman terakhir gagal',
                 $ident->status_sync !== 'berhasil' => 'menunggu pengiriman',
-                $ident->synced_at && $ident->synced_at->lt(Carbon::parse(self::SINKRON_TERVERIFIKASI))
-                    => 'dikirim sebelum jalur timpa aktif, wajah lama belum tentu terganti',
-                $ident->synced_at && $p->updated_at && $p->updated_at->gt($ident->synced_at)
-                    => 'profil diubah setelah sinkron terakhir',
+                $ident->synced_at && $ident->synced_at->lt(Carbon::parse(self::SINKRON_TERVERIFIKASI)) => 'dikirim sebelum jalur timpa aktif, wajah lama belum tentu terganti',
+                $ident->synced_at && $p->updated_at && $p->updated_at->gt($ident->synced_at) => 'profil diubah setelah sinkron terakhir',
                 default => null,
             };
             if (! $alasan) {

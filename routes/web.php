@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivationController;
 use Illuminate\Support\Facades\Route;
 
 // HEALTH CHECK
@@ -33,8 +34,33 @@ Route::get('/login', function () {
 })->name('login');
 
 Route::get('/lupa-password', function () {
-    return view('tamu.forgot-password');
+    return view('auth.forgot-password');
 })->name('password.request');
+
+Route::get('/verifikasi-otp', function () {
+    return view('auth.verify-otp');
+})->name('password.verify');
+
+Route::get('/atur-password-baru', function () {
+    return view('auth.reset-password');
+})->name('password.reset');
+
+Route::get('/password-berhasil', function () {
+    return view('auth.reset-success');
+})->name('password.success');
+
+// Account Activation Routes
+Route::get('/aktivasi-akun', [ActivationController::class, 'show'])->name('activation.show');
+
+Route::post('/aktivasi-akun', [ActivationController::class, 'activate'])->name('activation.activate');
+
+Route::get('/aktivasi-berhasil', function () {
+    return view('auth.activation-success');
+})->name('activation.success');
+
+Route::get('/aktivasi-tidak-valid', function () {
+    return view('auth.activation-invalid');
+})->name('activation.invalid');
 
 // Registrasi kunjungan tamu mandiri (publik, ikut kolom Tamu + Kunjungan)
 Route::get('/tamu/daftar', function () {
@@ -107,8 +133,7 @@ $adminMenu = [
     ['key' => 'presensi', 'label' => 'Presensi', 'url' => '/admin/presensi', 'icon' => 'calendar-check'],
     ['key' => 'riwayat', 'label' => 'Riwayat Presensi', 'url' => '/admin/riwayat', 'icon' => 'log'],
     ['key' => 'log', 'label' => 'Log Aktivitas', 'url' => '/admin/log', 'icon' => 'doc'],
-    ['key' => 'pengajuan', 'label' => 'Pengajuan', 'url' => '/admin/pengajuan', 'icon' => 'doc'],
-    ['key' => 'laporan', 'label' => 'Laporan', 'url' => '/admin/laporan', 'icon' => 'doc'],
+    ['key' => 'laporan', 'label' => 'Rekapitulasi', 'url' => '/admin/laporan', 'icon' => 'doc'],
     ['key' => 'pengaturan', 'label' => 'Pengaturan', 'url' => '/admin/pengaturan', 'icon' => 'gear'],
     ['key' => 'profil', 'label' => 'Profil', 'url' => '/admin/profil', 'icon' => 'profile'],
 ];
@@ -122,7 +147,6 @@ foreach ([
     'presensi' => 'admin.presensi',
     'riwayat' => 'admin.riwayat',
     'log' => 'admin.log',
-    'pengajuan' => 'pengelola.status',
     'laporan' => 'admin.laporan',
     'pengaturan' => 'admin.pengaturan',
     'profil' => 'admin.profil',
@@ -140,8 +164,7 @@ $pembimbingMenu = [
     ['key' => 'binaan', 'label' => 'Peserta Bimbingan', 'url' => '/pembimbing/binaan', 'icon' => 'user'],
     ['key' => 'monitoring', 'label' => 'Monitoring', 'url' => '/pembimbing/monitoring', 'icon' => 'clipboard'],
     ['key' => 'riwayat', 'label' => 'Riwayat Presensi', 'url' => '/pembimbing/riwayat', 'icon' => 'log'],
-    ['key' => 'pengajuan', 'label' => 'Pengajuan', 'url' => '/pembimbing/pengajuan', 'icon' => 'doc'],
-    ['key' => 'laporan', 'label' => 'Laporan', 'url' => '/pembimbing/laporan', 'icon' => 'doc'],
+    ['key' => 'laporan', 'label' => 'Rekapitulasi', 'url' => '/pembimbing/laporan', 'icon' => 'doc'],
 ];
 
 foreach ([
@@ -149,7 +172,6 @@ foreach ([
     'binaan' => 'pembimbing.binaan',
     'monitoring' => 'pembimbing.monitoring',
     'riwayat' => 'pembimbing.riwayat',
-    'pengajuan' => 'pengelola.status',
     'laporan' => 'pembimbing.laporan',
 ] as $page => $view) {
     Route::get('/pembimbing/'.$page, function () use ($pembimbingMenu, $page, $view) {
@@ -165,8 +187,7 @@ $kabidMenu = [
     ['key' => 'peserta', 'label' => 'Data Peserta Magang', 'url' => '/kabid/peserta', 'icon' => 'user'],
     ['key' => 'presensi', 'label' => 'Presensi', 'url' => '/kabid/rekap', 'icon' => 'clipboard'],
     ['key' => 'status', 'label' => 'Status Kehadiran', 'url' => '/kabid/status', 'icon' => 'check'],
-    ['key' => 'pengajuan', 'label' => 'Pengajuan', 'url' => '/kabid/pengajuan', 'icon' => 'doc'],
-    ['key' => 'laporan', 'label' => 'Laporan', 'url' => '/kabid/laporan', 'icon' => 'doc'],
+    ['key' => 'laporan', 'label' => 'Rekapitulasi', 'url' => '/kabid/laporan', 'icon' => 'doc'],
     ['key' => 'pengaturan', 'label' => 'Pengaturan', 'url' => '/kabid/pengaturan', 'icon' => 'gear'],
     ['key' => 'profil', 'label' => 'Profil', 'url' => '/kabid/profil', 'icon' => 'user'],
 ];
@@ -178,7 +199,6 @@ foreach ([
     'statistik' => 'kabid.statistik',
     'peserta' => 'kabid.peserta',
     'status' => 'kabid.status',
-    'pengajuan' => 'kabid.status',
     'laporan' => 'kabid.laporan',
     'pengaturan' => 'kabid.pengaturan',
     'profil' => 'kabid.profil',

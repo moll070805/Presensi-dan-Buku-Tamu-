@@ -6,8 +6,7 @@
 @section('content')
 <div class="rounded-xl bg-white p-5 shadow">
     <div class="mb-4 flex flex-wrap items-center gap-2">
-        <input id="f-start" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <input id="f-end" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+        <input id="f-tanggal" type="date" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
         <select id="f-instansi" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
             <option value="">Semua Instansi</option>
         </select>

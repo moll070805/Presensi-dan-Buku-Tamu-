@@ -20,11 +20,9 @@
 
     function range() {
         var t = new Date().toISOString().slice(0, 10);
-        var s = document.getElementById('f-start').value || t;
-        var e = document.getElementById('f-end').value || t;
-        document.getElementById('f-start').value = s;
-        document.getElementById('f-end').value = e;
-        return { start: s, end: e };
+        var s = document.getElementById('f-tanggal').value || t;
+        document.getElementById('f-tanggal').value = s;
+        return { tanggal: s };
     }
 
     function statusLabel(r) {
@@ -40,10 +38,10 @@
 
     async function fetchAll() {
         var r = range();
-        var q = '/api/admin/presensi/laporan?start_date=' + r.start + '&end_date=' + r.end;
+        var q = '/api/admin/presensi/laporan?tanggal=' + r.tanggal;
         if (state.status) q += '&status=' + encodeURIComponent(state.status);
         if (state.instansi) q += '&instansi=' + encodeURIComponent(state.instansi);
-        // Semua baris rentang tanggal diambil (dibatasi 500 per permintaan API), karena
+        // Semua baris tanggal diambil (dibatasi 500 per permintaan API), karena
         // daftar ini ditampilkan pada satu halaman tanpa berpindah halaman.
         var rows = [];
         for (var page = 1; page <= 40; page++) {
@@ -119,7 +117,7 @@
     document.getElementById('btn-export').addEventListener('click', function () {
         var r = range();
         var nomor = nomorPerHari();
-        window.Dash.toCSV('presensi-' + r.start + '-' + r.end + '.csv',
+        window.Dash.toCSV('presensi-' + r.tanggal + '.csv',
             ['No', 'Nama', 'NIM', 'Tanggal', 'Check-in', 'Check-out', 'Status', 'Keterangan'],
             state.all.map(function (x, i) {
                 return [nomor[i], window.Dash.namaPeserta(x), window.Dash.nimPeserta(x), window.Dash.fmtDate(x.waktu_in), x.waktu_in || '', x.waktu_out || '', statusLabel(x), x.catatan || ''];

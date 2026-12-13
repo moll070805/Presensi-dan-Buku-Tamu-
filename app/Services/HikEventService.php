@@ -30,7 +30,7 @@ class HikEventService
         PesertaRepository $pesertaRepo,
         PresensiRepository $presensiRepo,
         KunjunganRepository $kunjunganRepo,
-        ?SettingService $settings = null,
+        ?SettingService $settings,
         HariKerjaService $hariKerja
     ) {
         $this->identity = $identity;
@@ -135,6 +135,7 @@ class HikEventService
         $occurredAt = $occurredAt->setTimezone('Asia/Jakarta');
         if ($this->hariKerja?->isLibur($occurredAt)) {
             $this->logEvent($this->cameraId($data['device_id'] ?? 'hik-terminal-01'), 'holiday-'.$occurredAt->format('YmdHis'), $employeeNo ?: null, $occurredAt, 'gagal', 'rejected: '.$this->hariKerja->alasan($occurredAt));
+
             return ['type' => 'unknown', 'action' => 'rejected'];
         }
         $cmp = $occurredAt->copy()->second(0)->microsecond(0);

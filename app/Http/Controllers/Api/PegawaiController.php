@@ -49,8 +49,8 @@ class PegawaiController extends Controller
     public function store(Request $request)
     {
         $data = $this->validateData($request);
-        if (!isset($data['employee_no']) || empty($data['employee_no'])) {
-            $data['employee_no'] = 'PG' . $data['nip'];
+        if (! isset($data['employee_no']) || empty($data['employee_no'])) {
+            $data['employee_no'] = 'PG'.$data['nip'];
         }
         if ($request->hasFile('photo_profile')) {
             $data['photo_profile'] = Storage::disk('public')->putFile('pegawai', $request->file('photo_profile'));
@@ -63,7 +63,9 @@ class PegawaiController extends Controller
     public function update(Request $request, int $id)
     {
         $pegawai = Pegawai::find($id);
-        if (! $pegawai) return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
+        if (! $pegawai) {
+            return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
+        }
         $data = $this->validateData($request, $id);
         if ($request->hasFile('photo_profile')) {
             $data['photo_profile'] = Storage::disk('public')->putFile('pegawai', $request->file('photo_profile'));
@@ -76,7 +78,9 @@ class PegawaiController extends Controller
     public function destroy(int $id)
     {
         $pegawai = Pegawai::find($id);
-        if (! $pegawai) return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
+        if (! $pegawai) {
+            return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
+        }
         $pegawai->delete();
 
         return response()->json(['success' => true, 'message' => 'Pegawai dihapus']);
@@ -85,10 +89,15 @@ class PegawaiController extends Controller
     public function enroll(int $id, HikEnrollService $enroll)
     {
         $pegawai = Pegawai::find($id);
-        if (! $pegawai) return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
-        if (! $pegawai->photo_profile) return response()->json(['success' => false, 'message' => 'Foto wajah pegawai belum tersedia'], 422);
+        if (! $pegawai) {
+            return response()->json(['success' => false, 'message' => 'Pegawai tidak ditemukan'], 404);
+        }
+        if (! $pegawai->photo_profile) {
+            return response()->json(['success' => false, 'message' => 'Foto wajah pegawai belum tersedia'], 422);
+        }
 
         $result = $enroll->enrollPegawai($id);
+
         return response()->json($result, ($result['ok'] ?? false) ? 200 : 502);
     }
 

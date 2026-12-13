@@ -11,37 +11,37 @@ return new class extends Migration
      */
     public function up(): void
     {
-        if (!Schema::hasTable('peserta_magang')) {
+        if (! Schema::hasTable('peserta_magang')) {
             return;
         }
 
-        if (!Schema::hasColumn('peserta_magang', 'pembimbing_dinas_id')) {
+        if (! Schema::hasColumn('peserta_magang', 'pembimbing_dinas_id')) {
             return;
         }
 
         try {
-            DB::statement("
+            DB::statement('
                 UPDATE peserta_magang pm
                 JOIN pegawai p ON pm.pembimbing_dinas_id = p.pegawai_id
                 JOIN users u ON u.pegawai_id = p.pegawai_id
                 SET pm.pembimbing_user_id = u.id
                 WHERE pm.pembimbing_user_id IS NULL AND pm.pembimbing_dinas_id IS NOT NULL
-            ");
-        } catch (\Exception $e) {
+            ');
+        } catch (Exception $e) {
         }
 
         try {
             Schema::table('peserta_magang', function (Blueprint $table) {
                 $table->dropForeign('peserta_magang_ibfk_2');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
         }
 
         try {
             Schema::table('peserta_magang', function (Blueprint $table) {
                 $table->dropColumn('pembimbing_dinas_id');
             });
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
         }
     }
 

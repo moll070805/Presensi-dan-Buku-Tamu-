@@ -26,7 +26,7 @@
                 <label class="flex items-center gap-2 text-slate-600">
                     <input id="remember" type="checkbox" class="h-4 w-4 rounded border-slate-300 text-[#1e3a8a]"> Ingat Saya
                 </label>
-                <a href="#" class="font-medium text-[#1e3a8a] hover:underline">Lupa Password?</a>
+               <a href="/lupa-password" class="font-medium text-[#1e3a8a] hover:underline">Lupa Password?</a>
             </div>
             <button type="submit" class="w-full rounded-lg bg-[#1e3a8a] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#172554]">Masuk</button>
             <a href="/" class="block w-full rounded-lg border border-[#1e3a8a] px-4 py-2.5 text-center text-sm font-semibold text-[#1e3a8a] hover:bg-[#1e3a8a]/5">Kembali</a>

@@ -9,6 +9,7 @@ use App\Repositories\PesertaRepository;
 use App\Repositories\UserRepository;
 use App\Services\PresensiService;
 use App\Services\TamuService;
+use App\Services\UserAccountNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -22,16 +23,20 @@ class AdminController extends Controller
 
     protected $tamu;
 
+    protected $accountNotification;
+
     public function __construct(
         UserRepository $users,
         PesertaRepository $peserta,
         PresensiService $presensi,
-        TamuService $tamu
+        TamuService $tamu,
+        UserAccountNotificationService $accountNotification
     ) {
         $this->users = $users;
         $this->peserta = $peserta;
         $this->presensi = $presensi;
         $this->tamu = $tamu;
+        $this->accountNotification = $accountNotification;
     }
 
     protected function paginated($paginator)
@@ -112,10 +117,17 @@ class AdminController extends Controller
                 'alamat' => 'nullable|string|max:500',
                 'is_active' => 'sometimes|boolean',
                 'pegawai_id' => 'nullable|integer|exists:pegawai,pegawai_id',
+                'notify_email' => 'sometimes|boolean',
+                'notify_whatsapp' => 'sometimes|boolean',
             ]);
+            $plainPassword = $validated['password'];
+            $notifyEmail = $request->boolean('notify_email', true);
+            $notifyWhatsapp = $request->boolean('notify_whatsapp', true);
+            unset($validated['notify_email'], $validated['notify_whatsapp']);
             $user = $this->users->create($validated);
+            $notifications = app(UserAccountNotificationService::class)->sendCreated($user, $plainPassword, $notifyEmail, $notifyWhatsapp);
 
-            return response()->json(['success' => true, 'data' => $user, 'message' => 'Pengguna ditambahkan'], 201);
+            return response()->json(['success' => true, 'data' => $user, 'message' => 'Pengguna ditambahkan', 'notifications' => $notifications], 201);
         } catch (\Exception $e) {
             $code = $e instanceof ValidationException ? 422 : 500;
 

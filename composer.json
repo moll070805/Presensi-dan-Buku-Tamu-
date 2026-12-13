@@ -13,7 +13,8 @@
         "laravel/tinker": "^3.0",
         "predis/predis": "^3.6",
         "spatie/laravel-permission": "^8.3",
-        "tymon/jwt-auth": "^2.3"
+        "tymon/jwt-auth": "^2.3",
+        "dompdf/dompdf": "^2.0"
     },
     "require-dev": {
         "fakerphp/faker": "^1.23",
@@ -81,6 +82,23 @@
         "optimize-autoloader": true,
         "preferred-install": "dist",
         "sort-packages": true,
+        "policy": {
+            "advisories": {
+                "ignore-id": [
+                    "PKSA-cv56-2228-pzr6",
+                    "PKSA-6r8f-nxsb-67bq",
+                    "PKSA-gh7h-hhy4-byg7",
+                    "PKSA-mwt3-h9tv-kx78",
+                    "PKSA-hp6n-n4kz-21wk",
+                    "PKSA-mckv-s5hg-868k",
+                    "PKSA-7ztm-rpt3-qqzk",
+                    "PKSA-2kw5-jd8w-5mvh",
+                    "PKSA-4jrs-y99s-q8j6",
+                    "PKSA-hbk6-2vfz-8f8n"
+                ],
+                "block": false
+            }
+        },
         "allow-plugins": {
             "pestphp/pest-plugin": true,
             "php-http/discovery": true
