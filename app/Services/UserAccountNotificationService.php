@@ -58,14 +58,11 @@ class UserAccountNotificationService
                         ."*Admin*\n"
                         .'*Sistem Presensi Diskominsa Aceh*';
                 } else {
-                    $message = "Assalamu'alaikum Warahmatullahi Wabarakatuh.\n\n"
-                        ."Kami informasikan bahwa akun Anda pada Sistem Presensi Dinas Komunikasi, Informatika dan Persandian Aceh telah berhasil dibuat.\n\n"
-                        ."Silakan periksa email Anda untuk melihat informasi akun dan melakukan aktivasi serta pembuatan password pribadi.\n\n"
-                        ."Terima kasih.\n\n"
-                        ."Wassalamu'alaikum Warahmatullahi Wabarakatuh.\n\n"
-                        ."Hormat kami,\n\n"
-                        ."*Admin*\n"
-                        .'*Sistem Presensi Diskominsa Aceh*';
+                   $message = "Akun Anda telah berhasil dibuat.\n\n"
+                         ."Untuk detail akun silahkan cek e-mail : ".$user->email.".\n"
+                         ."Segera lakukan pergantian kata sandi.\n\n"
+                         ."Admin Aplikasi Presensi dan Buku Tamu Diskominfo Aceh";
+
                 }
 
                 $this->log($user, 'whatsapp', 'notification_started');
