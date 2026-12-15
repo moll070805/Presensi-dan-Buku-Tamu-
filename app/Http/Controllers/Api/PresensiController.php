@@ -475,42 +475,51 @@ class PresensiController extends Controller
     public function laporanPdf(Request $request)
     {
         try {
-            $request->validate([
-                'peserta_id' => 'required|integer|exists:peserta_magang,peserta_id',
-                'bulan' => 'required|integer|min:1|max:12',
-                'tahun' => 'nullable|integer|min:2000|max:2100',
-            ]);
-
-            $pesertaId = (int) $request->input('peserta_id');
-            $bulan = (int) $request->input('bulan');
-            $tahun = (int) $request->input('tahun');
-
-            // Jika tahun tidak dipilih, ambil tahun terakhir yang memiliki data presensi peserta.
-            if (! $tahun) {
-                $latest = Presensi::where('peserta_id', $pesertaId)
-                    ->whereNotNull('waktu_in')
-                    ->max('waktu_in');
-                $tahun = $latest ? Carbon::parse($latest)->year : now()->year;
-            }
-
-            $startDate = sprintf('%04d-%02d-01', $tahun, $bulan);
-            $endDate = Carbon::parse($startDate)->endOfMonth()->toDateString();
-
             $user = $request->user();
 
-            // Pembimbing hanya boleh melihat peserta binaannya.
-            if ($user && $user->role === User::ROLE_PEMBIMBING && PesertaMagang::hasPembimbingCol()) {
-                $binaanIds = $user->pesertaBinaan()->pluck('peserta_id')->all();
-                if (! in_array($pesertaId, $binaanIds, true)) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => [
-                            'code' => 'FORBIDDEN',
-                            'message' => 'Bukan peserta binaan Anda',
-                        ],
-                    ], 403);
+            if ($request->has('start_date') && $request->has('end_date')) {
+                $request->validate([
+                    'peserta_id' => 'required|integer|exists:peserta_magang,peserta_id',
+                    'start_date' => 'required|date|after_or_equal:today',
+                    'end_date' => 'required|date|after_or_equal:start_date',
+                ]);
+
+                $start_date_string = $request->input('start_date');
+                $end_date_string = $request->input('end_date');
+            } elseif ($request->has('bulan') && $request->has('tahun')) {
+                $request->validate([
+                    'peserta_id' => 'required|integer|exists:peserta_magang,peserta_id',
+                    'bulan' => 'required|integer|min:1|max:12',
+                    'tahun' => 'nullable|integer|min:2000|max:2100',
+                ]);
+
+                $pesertaId = (int) $request->input('peserta_id');
+                $bulan = (int) $request->input('bulan');
+                $tahun = (int) $request->input('tahun');
+
+                if (! $tahun) {
+                    $latest = Presensi::where('peserta_id', $pesertaId)
+                        ->whereNotNull('waktu_in')
+                        ->max('waktu_in');
+                    $tahun = $latest ? Carbon::parse($latest)->year : now()->year;
                 }
+
+                $start_date_string = sprintf('%04d-%02d-01', $tahun, $bulan);
+                $end_date_string = Carbon::parse($start_date_string)->endOfMonth()->toDateString();
+            } else {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'INVALID_PARAMETERS',
+                        'message' => 'Parameter tanggal tidak valid. Gunakan start_date/end_date atau bulan/tahun.',
+                    ],
+                ], 400);
             }
+
+            $pesertaId = (int) $request->input('peserta_id');
+
+            $startDate = Carbon::parse($start_date_string)->startOfDay();
+            $endDate = Carbon::parse($end_date_string)->endOfDay();
 
             $result = $this->presensiService->getLaporanLengkap(
                 $pesertaId,
@@ -521,28 +530,83 @@ class PresensiController extends Controller
             $peserta = $result['peserta'];
             $rows = $result['rows'] ?? [];
             $summary = $result['summary'] ?? [];
-            $tanggalCetak = Carbon::now('Asia/Jakarta')->format('d M Y');
+
+            if (! $peserta) {
+                return response()->json([
+                    'success' => false,
+                    'error' => [
+                        'code' => 'PESERTA_NOT_FOUND',
+                        'message' => 'Peserta tidak ditemukan',
+                    ],
+                ], 404);
+            }
+
+            $hariKerjaEfektif = $summary['total_kerja'] ?? 0;
+            $persenKehadiran = $summary['persen'] ?? 0;
+
+            $namaPeserta = $peserta->nama_lengkap ?: $peserta->nama ?: 'peserta';
+
+            $start_date_display = $startDate->copy()->locale('id')->isoFormat('D MMMM Y');
+            $end_date_display = $endDate->copy()->locale('id')->isoFormat('D MMMM Y');
+
+            $pembimbing = $peserta->pembimbing;
+            $pembimbing_nama = $pembimbing ? ($pembimbing->nama_lengkap ?: $pembimbing->username) : 'Belum ditetapkan';
+            $pembimbing_nip = '-';
+            if ($pembimbing && $pembimbing->pegawai) {
+                $pembimbing_nip = $pembimbing->pegawai->nip ?? '-';
+            }
+
+            $pembimbing_nama_display = str_replace('\n', '<br>', $pembimbing_nama);
+            $pembimbing_nip_display = $pembimbing_nip;
+
+            $kepalaBidang = User::where('role', User::ROLE_KABID)
+                ->where('is_active', true)
+                ->whereHas('pegawai', function ($q) {
+                    $q->whereHas('jabatan', function ($jabat) {
+                        $jabat->where('nama_jabatan', 'Kepala Bidang');
+                    });
+                })
+                ->with('pegawai.jabatan')
+                ->first();
+
+            if ($kepalaBidang) {
+                $kepalaBidang_nama = $kepalaBidang->nama_lengkap ?? '-';
+                $kepalaBidang_nip = $kepalaBidang->pegawai->nip ?? '-';
+                $kepalaBidang_nip_display = $kepalaBidang_nip;
+            } else {
+                $kepalaBidang_nama = '-';
+                $kepalaBidang_nip = '-';
+                $kepalaBidang_nip_display = '-';
+            }
+
+           $namaFile = 'Rekapitulasi_Presensi_'
+              .$namaPeserta
+              .'_'
+              .$start_date_display
+              .'_sd_'
+              .$end_date_display;
+
+            $namaFile = preg_replace('/[^a-zA-Z0-9_-]+/', '_', $namaFile);
+            $namaFile = trim($namaFile, '_').'.pdf';
 
             $html = View::make('admin.laporan_pdf', [
                 'peserta' => $peserta,
                 'rows' => $rows,
                 'summary' => $summary,
-                'bulan' => $bulan,
-                'tahun' => $tahun,
-                'tanggalCetak' => $tanggalCetak,
-                'user' => $user,
+                'start_date_display' => $start_date_display,
+                'end_date_display' => $end_date_display,
+                'pembimbing_nama' => $pembimbing_nama_display,
+                'pembimbing_nip' => $pembimbing_nip_display,
+                'kepalaBidang_nama' => $kepalaBidang_nama,
+                'kepalaBidang_nip' => $kepalaBidang_nip_display,
+                'hariKerjaEfektif' => $hariKerjaEfektif,
+                'persenKehadiran' => $persenKehadiran,
             ])->render();
 
             $dompdf = new Dompdf;
             $dompdf->loadHtml($html);
-            $dompdf->setPaper('A4', 'portrait');
+            $dompdf->setPaper('letter', 'portrait');
             $dompdf->render();
-
-            $namaBulan = Carbon::parse(sprintf('%04d-%02d-01', $tahun, $bulan))->format('F');
-            $namaFile = 'Daftar_Hadir_'
-                .preg_replace('/[^a-zA-Z0-9 ]/', '', $peserta ? ($peserta->nama_lengkap ?: $peserta->nama ?: 'peserta') : 'peserta')
-                .'_'.$namaBulan.'_'.$tahun.'.pdf';
-            $namaFile = preg_replace('/\s+/', '_', $namaFile);
 
             return response($dompdf->output(), 200, [
                 'Content-Type' => 'application/pdf',

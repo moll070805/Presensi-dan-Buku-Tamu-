@@ -3,399 +3,361 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Daftar Hadir Peserta Magang</title>
+    <title>Rekapitulasi Presensi Peserta Magang</title>
     <style>
         @page {
-            size: A4 portrait;
-            margin: 15mm 15mm 15mm 15mm;
+            size: Letter portrait;
+            margin: 25px 25px 50px 25px;
+            @bottom-right {
+                content: "Report by Sistem Presensi Magang | Hal " counter(page) " dari " counter(pages);
+                font-size: 8pt;
+                color: #000080;
+                font-style: italic;
+                font-family: Arial, Helvetica, sans-serif;
+            }
         }
         * { box-sizing: border-box; }
         body {
-            font-family: 'Arial', 'Helvetica', sans-serif;
-            font-size: 9pt;
-            color: #000;
+            font-family: Arial, Helvetica, sans-serif;
+            font-size: 10pt;
+            font-style: normal;
+            color: #000000;
+            line-height: 1.3;
             margin: 0;
-            background: #fff;
-        }
-        /* Kop Surat - tabel 3 kolom tanpa border */
-        .kop-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-bottom: 3mm;
-        }
-        .kop-table td {
-            border: 0;
-            vertical-align: middle;
             padding: 0;
         }
-        .kop-logo-col {
-            width: 15%;
-            text-align: left;
-        }
-        .kop-text-col {
-            width: 70%;
+        header {
             text-align: center;
+            margin-bottom: 8px;
         }
-        .kop-balance-col {
-            width: 15%;
+        h1 {
+            font-size: 13pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 0 0 4px 0;
+            color: #000;
         }
-        .kop-pemerintah {
-            font-size: 14pt;
+        h2 {
+            font-size: 11pt;
+            font-weight: bold;
+            text-transform: uppercase;
+            margin: 2px 0 0 0;
+            color: #000;
+        }
+        .periode-text {
+            font-size: 11pt;
             font-weight: bold;
             color: #000;
-            margin: 0;
-            text-transform: uppercase;
+            margin-top: 4px;
         }
-        .kop-dinas {
-            font-size: 12pt;
-            font-weight: bold;
-            color: #000;
-            line-height: 1.4;
-            margin: 0;
-            text-transform: uppercase;
-        }
-        .garis-tebal {
-            border: 0;
-            border-top: 2pt solid #000;
-            margin: 0;
-        }
-        .garis-tipis {
-            border: 0;
-            border-top: 0.5pt solid #000;
-            margin: 0;
-        }
-        /* Judul */
-        .judul {
-            text-align: center;
-            margin: 4mm 0 0 0;
-        }
-        .judul h1 {
-            font-size: 12pt;
-            font-weight: bold;
-            color: #000;
-            margin: 0 0 1mm 0;
-            text-transform: uppercase;
-        }
-        .judul .sub {
-            font-size: 12pt;
-            font-weight: bold;
-            color: #000;
-            margin: 0 0 1mm 0;
-            text-transform: uppercase;
-        }
-        .judul .periode {
-            font-size: 12pt;
-            font-weight: bold;
-            color: #000;
-            margin: 0;
-            text-transform: uppercase;
-        }
-        /* Identitas Peserta - tabel tanpa border */
         .identitas {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 8mm;
-            font-size: 9pt;
+            margin-bottom: 12px;
+            font-size: 10pt;
         }
         .identitas td {
             border: 0;
-            padding: 1.5mm 2mm;
+            padding: 2px 4px;
             vertical-align: top;
         }
-        .identitas td.label {
+        .identitas .label {
             font-weight: normal;
-            width: 40mm;
+            width: 32%;
             text-align: left;
             color: #000;
+            white-space: nowrap;
         }
-        .identitas td.colon {
-            width: 4mm;
+        .identitas .colon {
+            width: 3%;
             text-align: left;
             font-weight: normal;
             color: #000;
         }
-        .identitas td.val {
-            width: auto;
+        .identitas .value {
+            width: 65%;
             color: #000;
         }
-        /* Tabel Daftar Hadir */
-        table.laporan {
+        .presensi-table {
             width: 100%;
             border-collapse: collapse;
-            margin-top: 5mm;
-            font-size: 9pt;
+            table-layout: fixed;
+            margin-bottom: 12px;
+            font-size: 10pt;
         }
-        table.laporan th {
+        .presensi-table th,
+        .presensi-table td {
+            border: 0.7px solid #000000;
+            padding: 4px 3px;
+            vertical-align: middle;
+            font-style: normal;
+        }
+        .presensi-table th {
+            background-color: #ffffff;
             font-weight: bold;
             text-align: center;
-            padding: 2mm 1mm;
-            border-bottom: 0.5pt solid #000;
-            color: #000;
-            font-size: 9pt;
         }
-        table.laporan td {
-            border-bottom: 0.5pt solid #000;
-            padding: 1.5mm 1mm;
-            vertical-align: top;
-            color: #000;
+        .presensi-table thead {
+            display: table-header-group;
         }
-        table.laporan tr { page-break-inside: avoid; }
-        table.laporan tbody tr:last-child td {
-            border-bottom: 0;
-        }
-        /* Rekapitulasi - teks sederhana */
-        .ringkasan {
-            margin-top: 5mm;
-            font-size: 9pt;
-        }
-        .ringkasan table {
-            border-collapse: collapse;
-        }
-        .ringkasan td {
-            border: 0;
-            padding: 1mm 2mm;
-            vertical-align: top;
-            color: #000;
-        }
-        .ringkasan td.label {
-            font-weight: bold;
-            width: 40mm;
-            text-align: left;
-        }
-        .ringkasan td.colon {
-            width: 4mm;
-            text-align: left;
-            font-weight: bold;
-        }
-        .ringkasan td.val {
-            width: auto;
-        }
-        /* Tanda Tangan */
-        .ttd {
-            width: 100%;
-            margin-top: 8mm;
+        .presensi-table tr {
             page-break-inside: avoid;
         }
-        .ttd-table {
+        .presensi-table tbody tr.hadir { background: #ffffff; }
+        .presensi-table tbody tr.izin { background: #F8D5B5; }
+        .presensi-table tbody tr.sakit { background: #F8D5B5; }
+        .presensi-table tbody tr.alpa { background: #ffffff; }
+        .presensi-table tbody tr.terlambat { background: #ffffff; }
+        .presensi-table tbody tr.lain { background: #ffffff; }
+        .presensi-table td:nth-child(1) { width: 5%; text-align: center; }
+        .presensi-table td:nth-child(2) { width: 9%; text-align: center; }
+        .presensi-table td:nth-child(3) { width: 15%; text-align: center; }
+        .presensi-table td:nth-child(4) { width: 10%; text-align: center; }
+        .presensi-table td:nth-child(5) { width: 10%; text-align: center; }
+        .presensi-table td:nth-child(6) { width: 11%; text-align: center; }
+        .presensi-table td:nth-child(7) { width: 40%; text-align: left; }
+        .summary-block {
+            page-break-inside: avoid;
+            margin-top: 10px;
+            font-size: 10pt;
+        }
+        .summary-table {
             width: 100%;
             border-collapse: collapse;
         }
-        .ttd-table td {
+        .summary-table td {
             border: 0;
+            padding: 1px 4px;
             vertical-align: top;
-            padding: 0 6mm;
+            color: #000;
+        }
+        .summary-table .label {
+            font-weight: normal;
+            width: 35%;
+            text-align: left;
+        }
+        .summary-table .colon {
+            width: 3%;
+            text-align: left;
+        }
+        .summary-table .value {
+            width: 62%;
+            text-align: left;
+        }
+        .summary-table .persen-row td {
+            font-weight: bold;
+        }
+        .ttd-combined {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 10px;
+            page-break-inside: avoid;
+        }
+        .ttd-combined td {
+            border: 0;
+            padding: 0;
+            vertical-align: top;
+        }
+        .ttd-pembimbing-col {
+            width: 50%;
             text-align: center;
         }
-        .ttd-col {
-            width: 50%;
-        }
-        .ttd-jabatan {
-            font-size: 9pt;
-            color: #000;
+        .ttd-kabid-col {
+            text-align: center;
         }
         .ttd-ruang {
-            height: 12mm;
+            height: 45px;
+        }
+        .ttd-jabatan {
+            font-size: 10pt;
+            color: #000;
         }
         .ttd-nama {
-            font-size: 9pt;
+            font-size: 11pt;
             font-weight: bold;
-            color: #000;
             text-decoration: underline;
+            color: #000;
         }
         .ttd-nip {
-            font-size: 8pt;
-            color: #000;
-        }
-        .ttd-tanggal {
-            text-align: right;
             font-size: 9pt;
             color: #000;
-            margin-top: 2mm;
-        }
-        /* Footer */
-        .footer {
-            text-align: center;
-            font-size: 8pt;
-            color: #000;
-            margin-top: 6mm;
         }
         .no-data {
             text-align: center;
             padding: 20px;
             color: #000;
-            font-size: 9pt;
+            font-size: 10pt;
         }
     </style>
 </head>
 <body>
-    @php
-        $logoSetting = \Schema::hasTable('settings') ? \App\Models\Setting::where('key', 'app.logo')->first() : null;
-        $logoPath = $logoSetting ? storage_path('app/public/' . $logoSetting->value) : null;
-        $bulanIndo = [
-            1 => 'Januari', 2 => 'Februari', 3 => 'Maret', 4 => 'April',
-            5 => 'Mei', 6 => 'Juni', 7 => 'Juli', 8 => 'Agustus',
-            9 => 'September', 10 => 'Oktober', 11 => 'November', 12 => 'Desember'
-        ];
-        $bulanNama = $bulanIndo[$bulan ?? date('n')] ?? date('F');
-        $tanggalCetakIndo = \Carbon\Carbon::now('Asia/Jakarta')->format('d') . ' ' . $bulanIndo[\Carbon\Carbon::now('Asia/Jakarta')->month] . ' ' . \Carbon\Carbon::now('Asia/Jakarta')->format('Y');
-    @endphp
-
-    <!-- Kop Surat -->
-    <table class="kop-table">
-        <tr>
-            <td class="kop-logo-col">
-                @if ($logoPath && file_exists($logoPath))
-                    <img src="{{ $logoPath }}" alt="Logo Pemerintah Aceh" style="width:24mm; height:auto;">
-                @else
-                    <div style="width:24mm;height:24mm;background:#000;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:bold;font-size:12pt;">DA</div>
-                @endif
-            </td>
-            <td class="kop-text-col">
-                <div class="kop-pemerintah">PEMERINTAH ACEH</div>
-                <div class="kop-dinas">DINAS KOMUNIKASI, INFORMATIKA DAN PERSANDIAN ACEH</div>
-            </td>
-            <td class="kop-balance-col"></td>
-        </tr>
-    </table>
-    <hr class="garis-tebal">
-    <hr class="garis-tipis">
-
-    <!-- Judul -->
-    <div class="judul">
-        <h1>Daftar Hadir</h1>
-        <p class="sub">Peserta Magang Bidang {{ strtoupper($peserta->bidang_magang ?? '-') }}</p>
-        <p class="periode">{{ strtoupper($bulanNama) }} {{ $tahun }}</p>
-    </div>
+    <header>
+        <h1>REKAPITULASI PRESENSI PESERTA MAGANG / PKL</h1>
+        <h2>DINAS KOMUNIKASI, INFORMATIKA DAN PERSANDIAN ACEH</h2>
+        <h2>BIDANG TEKNOLOGI INFORMASI DAN KOMUNIKASI</h2>
+        <p class="periode-text">PERIODE: {{ $start_date_display }} S.D. {{ $end_date_display }}</p>
+    </header>
 
     @if (!$peserta || !$rows || count($rows) === 0)
         <div class="no-data">Data presensi peserta pada periode ini belum tersedia.</div>
     @else
-        @php
-            $pembimbingNama = $peserta->pembimbing ? ($peserta->pembimbing->nama_lengkap ?: $peserta->pembimbing->username) : 'Belum ditetapkan';
-            $pembimbingNip = $peserta->pembimbing && $peserta->pembimbing->pegawai ? ($peserta->pembimbing->pegawai->nip ?: '-') : '-';
-        @endphp
-        <!-- Identitas Peserta -->
         <table class="identitas">
             <tr>
-                <td class="label">Nama Peserta</td>
+                <td class="label">Nama Lengkap</td>
                 <td class="colon">:</td>
-                <td class="val">{{ $peserta->nama_lengkap ?: $peserta->nama }}</td>
+                <td class="value">{{ $peserta->nama_lengkap ?: $peserta->nama ?: '-' }}</td>
             </tr>
             <tr>
-                <td class="label">NIM/NISN</td>
+                <td class="label">NIM / NISN</td>
                 <td class="colon">:</td>
-                <td class="val">{{ $peserta->nim }}</td>
+                <td class="value">{{ $peserta->nim ?: '-' }}</td>
             </tr>
             <tr>
-                <td class="label">Lembaga Pendidikan</td>
+                <td class="label">Asal Instansi / Kampus</td>
                 <td class="colon">:</td>
-                <td class="val">{{ $peserta->nama_lembaga }}</td>
+                <td class="value">{{ $peserta->nama_lembaga ?: '-' }}</td>
             </tr>
             <tr>
-                <td class="label">Jurusan</td>
+                <td class="label">Program Studi / Jurusan</td>
                 <td class="colon">:</td>
-                <td class="val">{{ $peserta->program_studi ?: $peserta->jurusan }}</td>
+                <td class="value">{{ $peserta->program_studi ?: $peserta->bidang_magang ?: '-' }}</td>
             </tr>
             <tr>
-                <td class="label">Pembimbing</td>
+                <td class="label">Periode Magang/PKL</td>
                 <td class="colon">:</td>
-                <td class="val">{{ $pembimbingNama }}</td>
-            </tr>
-            <tr>
-                <td class="label">Periode</td>
-                <td class="colon">:</td>
-                <td class="val">{{ \Carbon\Carbon::parse($peserta->periode_mulai)->locale('id')->isoFormat('D MMMM Y') }} s.d {{ \Carbon\Carbon::parse($peserta->periode_selesai)->locale('id')->isoFormat('D MMMM Y') }}</td>
+                <td class="value">
+                    {{ $peserta->periode_mulai ? \Illuminate\Support\Carbon::parse($peserta->periode_mulai)->locale('id')->isoFormat('D MMMM Y') : '-' }} s.d.
+                    {{ $peserta->periode_selesai ? \Illuminate\Support\Carbon::parse($peserta->periode_selesai)->locale('id')->isoFormat('D MMMM Y') : '-' }}
+                </td>
             </tr>
         </table>
 
-        <!-- Tabel Daftar Hadir -->
-        <table class="laporan">
+        <table class="presensi-table">
             <thead>
                 <tr>
-                    <th style="width:5%">No</th>
-                    <th style="width:20%">Nama</th>
-                    <th style="width:14%">Tanggal</th>
-                    <th style="width:10%">Masuk</th>
-                    <th style="width:10%">Keluar</th>
-                    <th style="width:15%">Status</th>
-                    <th style="width:26%">Keterangan</th>
+                    <th>NO</th>
+                    <th>HARI</th>
+                    <th>TANGGAL</th>
+                    <th>MASUK</th>
+                    <th>PULANG</th>
+                    <th>STATUS</th>
+                    <th>KETERANGAN / AKTIVITAS SINGKAT</th>
                 </tr>
             </thead>
             <tbody>
                 @php $no = 0; @endphp
                 @foreach ($rows as $row)
-                    @php $no++; @endphp
                     @php
-                        $label = '-';
-                        $ket = '-';
-                        $ctm = (string)($row['catatan_masuk'] ?? '');
-                        if (str_starts_with($ctm, 'IZIN|')) { $label = 'Izin'; $ket = 'Izin'; }
-                        elseif (str_starts_with($ctm, 'SAKIT|')) { $label = 'Sakit'; $ket = 'Sakit'; }
-                        elseif (str_starts_with($ctm, 'ALPA|')) { $label = 'Alpa'; $ket = 'Tidak hadir tanpa keterangan'; }
-                        elseif ($row['is_terlambat'] === true || $row['status'] === 'terlambat' || str_starts_with($ctm, 'Terlambat')) { $label = 'Terlambat'; $ket = 'Terlambat masuk'; }
-                        elseif ($row['status'] === 'masuk' || $row['status'] === 'keluar') {
-                            if (is_null($row['waktu_out'])) { $label = 'Belum Check-out'; $ket = 'Belum melakukan check-out'; }
-                            else { $label = 'Hadir'; $ket = 'Hadir tepat waktu'; }
+                        $no++;
+                        $catatan = (string)($row['catatan_masuk'] ?? $row['catatan'] ?? '');
+                        $label_status = '-';
+                        $nama_hari = \Carbon\Carbon::parse($row['tanggal'])->locale('id')->dayName;
+                        $TanggalIndo = \Carbon\Carbon::parse($row['tanggal'])->locale('id')->isoFormat('D MMMM Y');
+                        $Masuk = '-';
+                        $Pulang = '-';
+                        $Keterangan = '-';
+                        $row_class = 'lain';
+                        
+                        if (str_starts_with($catatan, 'IZIN|')) {
+                            $label_status = 'Izin';
+                            $Keterangan = 'Izin';
+                            $row_class = 'izin';
+                        } elseif (str_starts_with($catatan, 'SAKIT|')) {
+                            $label_status = 'Sakit';
+                            $Keterangan = 'Sakit';
+                            $row_class = 'sakit';
+                        } elseif (str_starts_with($catatan, 'ALPA|')) {
+                            $label_status = 'Alpa';
+                            $Keterangan = 'Tanpa keterangan';
+                            $row_class = 'alpa';
+                        } elseif ($row['is_terlambat'] === true || $row['status'] === 'terlambat' || str_starts_with($catatan, 'Terlambat')) {
+                            $label_status = 'Terlambat';
+                            $Keterangan = 'Terlambat masuk';
+                            $row_class = 'terlambat';
+                        } elseif ($row['status'] === 'masuk' || $row['status'] === 'keluar') {
+                            if (!is_null($row['waktu_in'])) {
+                                $label_status = 'Hadir';
+                                $Keterangan = 'Hadir tepat waktu';
+                                $row_class = 'hadir';
+                            }
+                            if (!is_null($row['waktu_in'])) {
+                                $Masuk = \Carbon\Carbon::parse($row['waktu_in'])->setTimezone('Asia/Jakarta')->format('H:i');
+                            }
+                            if (!is_null($row['waktu_out'])) {
+                                $Pulang = \Carbon\Carbon::parse($row['waktu_out'])->setTimezone('Asia/Jakarta')->format('H:i');
+                            }
                         }
                     @endphp
-                    <tr>
-                        <td style="text-align:center">{{ $no }}</td>
-                        <td>{{ $peserta->nama_lengkap ?: $peserta->nama }}</td>
-                        <td style="text-align:center">{{ \Carbon\Carbon::parse($row['tanggal'])->format('d/m/Y') }}</td>
-                        <td style="text-align:center">{{ !empty($row['waktu_in']) ? \Carbon\Carbon::parse($row['waktu_in'])->setTimezone('Asia/Jakarta')->format('H:i') : '-' }}</td>
-                        <td style="text-align:center">{{ !empty($row['waktu_out']) ? \Carbon\Carbon::parse($row['waktu_out'])->setTimezone('Asia/Jakarta')->format('H:i') : '-' }}</td>
-                        <td style="text-align:center">{{ $label }}</td>
-                        <td>{{ $ket }}</td>
+                    <tr class="{{ $row_class }}">
+                        <td>{{ $no }}</td>
+                        <td>{{ $nama_hari }}</td>
+                        <td>{{ $TanggalIndo }}</td>
+                        <td>{{ $Masuk }}</td>
+                        <td>{{ $Pulang }}</td>
+                        <td>{{ $label_status !== '-' ? $label_status : '-' }}</td>
+                        <td>{{ $Keterangan === '-' ? '-' : htmlspecialchars($Keterangan) }}</td>
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
-        <!-- Rekapitulasi -->
-        <table class="ringkasan">
-            <tr>
-                <td class="label">Jumlah Kehadiran</td>
-                <td class="colon">:</td>
-                <td class="val">{{ $summary['hadir'] ?? 0 }}</td>
-            </tr>
-            <tr>
-                <td class="label">Sakit</td>
-                <td class="colon">:</td>
-                <td class="val">{{ $summary['sakit'] ?? 0 }}</td>
-            </tr>
-            <tr>
-                <td class="label">Izin</td>
-                <td class="colon">:</td>
-                <td class="val">{{ $summary['izin'] ?? 0 }}</td>
-            </tr>
-            <tr>
-                <td class="label">Alpa</td>
-                <td class="colon">:</td>
-                <td class="val">{{ $summary['alpa'] ?? 0 }}</td>
-            </tr>
-        </table>
-
-        <!-- Tanda Tangan -->
-        <table class="ttd-table">
-            <tr>
-                <td class="ttd-col">
-                    <div class="ttd-jabatan">Mengetahui dan Menyetujui,<br>Kepala Bidang</div>
-                    <div class="ttd-ruang"></div>
-                    <div class="ttd-nama">Fesrianevalda, ST,M.Cs</div>
-                    <div class="ttd-nip">NIP. 198302172006041004</div>
-                </td>
-                <td class="ttd-col">
-                    <div class="ttd-jabatan">{{ $tanggalCetakIndo }}<br>Pembimbing Peserta Magang,</div>
-                    <div class="ttd-ruang"></div>
-                    <div class="ttd-nama">{{ $pembimbingNama }}</div>
-                    <div class="ttd-nip">NIP. {{ $pembimbingNip }}</div>
-                </td>
-            </tr>
-        </table>
-
-        <div class="footer">
-            Dokumen laporan presensi peserta magang
+        <div class="summary-block">
+            <table class="summary-table">
+                <tr>
+                    <td class="label">Hari Kerja Efektif</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $hariKerjaEfektif }} Hari</td>
+                </tr>
+                <tr>
+                    <td class="label">Hadir</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $summary['hadir'] ?? 0 }} Hari</td>
+                </tr>
+                <tr>
+                    <td class="label">Sakit</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $summary['sakit'] ?? 0 }} Hari</td>
+                </tr>
+                <tr>
+                    <td class="label">Izin</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $summary['izin'] ?? 0 }} Hari</td>
+                </tr>
+                <tr>
+                    <td class="label">Tanpa Keterangan</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $summary['alpa'] ?? 0 }} Hari</td>
+                </tr>
+                <tr class="persen-row">
+                    <td class="label">Persentase Kehadiran</td>
+                    <td class="colon">:</td>
+                    <td class="value">{{ $persenKehadiran }}%</td>
+                </tr>
+            </table>
         </div>
+
+        <table class="ttd-combined">
+            <tr>
+                <td style="width: 50%;"></td>
+                <td class="ttd-pembimbing-col">
+                    Banda Aceh, {{ $end_date_display }}<br>
+                    Pembimbing Lapangan,<br><br>
+                    <div class="ttd-ruang"></div>
+                    <span class="ttd-nama">{{ $pembimbing_nama }}</span><br>
+                    <span class="ttd-nip">NIP. {{ $pembimbing_nip }}</span>
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" class="ttd-kabid-col" style="padding-top: 15px;">
+                    Mengetahui dan menyetujui,<br>
+                    Kepala Bidang Teknologi Informasi<br>
+                    dan Komunikasi<br><br>
+                    <div class="ttd-ruang"></div>
+                    <span class="ttd-nama">{{ $kepalaBidang_nama }}</span><br>
+                    <span class="ttd-nip">NIP. {{ $kepalaBidang_nip }}</span>
+                </td>
+            </tr>
+        </table>
     @endif
 </body>
 </html>
