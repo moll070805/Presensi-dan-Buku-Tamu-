@@ -5,14 +5,16 @@
 
 @section('content')
 <div class="rounded-xl bg-white p-6 shadow-sm">
-    <div class="mb-4 flex flex-wrap items-center gap-2">
-        <select id="f-jenis" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-            <option value="izin">Izin</option>
-            <option value="sakit">Sakit</option>
-            <option value="alpa">Alpa</option>
-        </select>
-        <input id="f-search" type="text" placeholder="Cari nama / NIM..." class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-        <button id="f-apply" class="rounded-lg bg-[#1e3a8a] px-4 py-2 text-sm font-semibold text-white">Cari</button>
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <select id="f-jenis" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+                <option value="izin">Izin</option>
+                <option value="sakit">Sakit</option>
+                <option value="alpa">Alpa</option>
+            </select>
+            <input id="f-search" type="text" placeholder="Cari nama / NIM..." class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <button id="f-apply" class="rounded-lg bg-[#1e3a8a] px-4 py-2 text-sm font-semibold text-white">Cari</button>
+        </div>
     </div>
     <div class="overflow-x-auto">
         <table class="w-full text-sm">

@@ -7,6 +7,7 @@ use App\Models\PesertaMagang;
 use App\Models\User;
 use App\Repositories\PesertaRepository;
 use App\Repositories\UserRepository;
+use App\Services\KabidBidangResolver;
 use App\Services\PresensiService;
 use App\Services\TamuService;
 use App\Services\UserAccountNotificationService;
@@ -25,18 +26,22 @@ class AdminController extends Controller
 
     protected $accountNotification;
 
+    protected $kabidBidangResolver;
+
     public function __construct(
         UserRepository $users,
         PesertaRepository $peserta,
         PresensiService $presensi,
         TamuService $tamu,
-        UserAccountNotificationService $accountNotification
+        UserAccountNotificationService $accountNotification,
+        KabidBidangResolver $kabidBidangResolver
     ) {
         $this->users = $users;
         $this->peserta = $peserta;
         $this->presensi = $presensi;
         $this->tamu = $tamu;
         $this->accountNotification = $accountNotification;
+        $this->kabidBidangResolver = $kabidBidangResolver;
     }
 
     protected function paginated($paginator)
@@ -56,11 +61,12 @@ class AdminController extends Controller
     public function dashboard()
     {
         try {
+            $user = request()->user();
             return response()->json([
                 'success' => true,
                 'data' => [
                     'peserta' => $this->peserta->counts(),
-                    'presensi_today' => $this->presensi->getTodayStats(),
+                    'presensi_today' => $this->presensi->getTodayStats($user),
                     'kunjungan_today' => $this->tamu->getTodayStats(),
                     'users_total' => User::count(),
                 ],
@@ -221,16 +227,18 @@ class AdminController extends Controller
     {
         try {
             $filters = $request->only(['status']);
+            $user = $request->user();
 
-            if ($request->user() && $request->user()->role === User::ROLE_PEMBIMBING && PesertaMagang::hasPembimbingCol()) {
-                $binaanIds = $request->user()->pesertaBinaan()->pluck('peserta_id')->all();
+            if ($user && $user->role === User::ROLE_PEMBIMBING && PesertaMagang::hasPembimbingCol()) {
+                $binaanIds = $user->pesertaBinaan()->pluck('peserta_id')->all();
                 $filters['peserta_ids'] = $binaanIds;
             }
 
             $result = $this->presensi->getTodayList(
                 (int) $request->input('limit', 10),
                 (int) $request->input('page', 1),
-                $filters
+                $filters,
+                $user
             );
 
             return response()->json($this->paginated($result));

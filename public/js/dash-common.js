@@ -8,6 +8,42 @@
         esc: esc,
         dateFmt: 'd M Y',
         tz: 'Asia/Jakarta',
+
+        // ===== SHARED STATUS CONSTANTS =====
+        STATUS_LABELS: {
+            'hadir': 'Hadir',
+            'terlambat': 'Terlambat',
+            'izin': 'Izin',
+            'sakit': 'Sakit',
+            'alpa': 'Alpa',
+            'belum_keluar': 'Belum Check-out',
+            'pending': 'Menunggu',
+            'disetujui': 'Disetujui',
+            'ditolak': 'Ditolak',
+        },
+
+        STATUS_COLORS: {
+            'hadir':       { bg: 'bg-emerald-100', text: 'text-emerald-700', dot: 'bg-emerald-500', label: 'Hadir' },
+            'terlambat':   { bg: 'bg-amber-100',  text: 'text-amber-700',  dot: 'bg-amber-500',  label: 'Terlambat' },
+            'izin':        { bg: 'bg-sky-100',    text: 'text-sky-700',    dot: 'bg-sky-500',    label: 'Izin' },
+            'sakit':       { bg: 'bg-rose-100',   text: 'text-rose-700',   dot: 'bg-rose-500',   label: 'Sakit' },
+            'alpa':        { bg: 'bg-red-100',    text: 'text-red-700',    dot: 'bg-red-500',    label: 'Alpa' },
+            'belum_keluar':{ bg: 'bg-slate-100',  text: 'text-slate-700',  dot: 'bg-slate-400',  label: 'Belum Check-out' },
+            'pending':     { bg: 'bg-amber-100',  text: 'text-amber-700',  dot: 'bg-amber-500',  label: 'Menunggu' },
+            'disetujui':   { bg: 'bg-emerald-100', text: 'text-emerald-700', dot: 'bg-emerald-500', label: 'Disetujui' },
+            'ditolak':     { bg: 'bg-red-100',    text: 'text-red-700',    dot: 'bg-red-500',    label: 'Ditolak' },
+            'default':     { bg: 'bg-slate-100',  text: 'text-slate-700',  dot: 'bg-slate-400',  label: '-' },
+        },
+
+        ROLE_COLORS: {
+            admin: 'bg-blue-600 text-white',
+            kabid: 'bg-violet-500 text-white',
+            pembimbing: 'bg-teal-500 text-white',
+            petugas: 'bg-slate-500 text-white',
+            peserta: 'bg-emerald-500 text-white',
+        },
+
+        // ===== INIT =====
         init: function () {
             try {
                 var h = (window.Absensi && window.Absensi.headers) ? window.Absensi.headers() : {};
@@ -20,49 +56,107 @@
                 }).catch(function () {});
             } catch (e) {}
         },
-        badge: function (status) {
-            var s = String(status || '').toLowerCase().replace(/[\s-]+/g, '_');
-            var map = {
-                masuk: 'bg-emerald-100 text-emerald-700',
-                hadir: 'bg-emerald-100 text-emerald-700',
-                disetujui: 'bg-emerald-100 text-emerald-700',
-                online: 'bg-emerald-100 text-emerald-700',
-                terhubung: 'bg-emerald-100 text-emerald-700',
-                aktif: 'bg-emerald-100 text-emerald-700',
-                keluar: 'bg-slate-200 text-slate-600',
-                selesai: 'bg-slate-200 text-slate-600',
-                terlambat: 'bg-amber-100 text-amber-700',
-                menunggu: 'bg-amber-100 text-amber-700',
-                pending: 'bg-amber-100 text-amber-700',
-                ditolak: 'bg-red-100 text-red-700',
-                alpa: 'bg-red-100 text-red-700',
-                tidak_aktif: 'bg-red-100 text-red-700',
-                nonaktif: 'bg-red-100 text-red-700',
-                offline: 'bg-red-100 text-red-700',
-                gagal: 'bg-red-100 text-red-700',
-                tidak_dikenal: 'bg-red-100 text-red-700',
-                berhasil: 'bg-emerald-100 text-emerald-700',
-                sakit: 'bg-rose-100 text-rose-700',
-                izin: 'bg-sky-100 text-sky-700',
-                administrator: 'bg-blue-100 text-blue-700',
-                admin: 'bg-blue-100 text-blue-700',
-            };
-            return map[s] || 'bg-slate-100 text-slate-600';
+
+        // ===== SHARED UTILITIES =====
+        esc: esc,
+
+        // Format date to Indonesian (DD MMMM YYYY)
+        fmtDateIndo: function (v) {
+            if (!v) return '-';
+            var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: 'long', year: 'numeric' });
         },
-        roleBadge: function (role) {
-            var colors = {
-                admin: 'bg-blue-600 text-white',
-                kabid: 'bg-violet-500 text-white',
-                pembimbing: 'bg-teal-500 text-white',
-                petugas: 'bg-slate-500 text-white',
-                peserta: 'bg-emerald-500 text-white',
-            };
-            var r = String(role || '-');
-            return '<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (colors[r] || 'bg-slate-200 text-slate-600') + '">' + esc(r) + '</span>';
+
+        // Format date short (DD/MM/YYYY)
+        fmtDateShort: function (v) {
+            if (!v) return '-';
+            var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: '2-digit', year: 'numeric' });
         },
+
+        // Format date time (DD MMMM YYYY HH:mm)
         fmtDateTime: function (v) {
             if (!v) return '-';
             var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+        },
+
+        // Format time only (HH:mm)
+        fmtTime: function (v) {
+            if (!v) return '-';
+            var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleTimeString('id-ID', { timeZone: window.Dash.tz, hour: '2-digit', minute: '2-digit' });
+        },
+
+        // Format date (DD MMM YYYY)
+        fmtDate: function (v) {
+            return window.Dash.fmtDateIndo(v);
+        },
+
+        // Duration from waktu_in to waktu_out
+        durasi: function (waktuIn, waktuOut) {
+            if (!waktuIn || !waktuOut) return '-';
+            var m = Math.round((new Date(waktuOut) - new Date(waktuIn)) / 60000);
+            return Math.floor(m / 60) + ' jam ' + (m % 60) + ' mnt';
+        },
+
+        // Get status color object
+        getStatusColor: function (status) {
+            var s = String(status || '').toLowerCase().trim();
+            return window.Dash.STATUS_COLORS[s] || window.Dash.STATUS_COLORS['default'];
+        },
+
+        // Render status badge (HTML string)
+        renderStatusBadge: function (status, options) {
+            options = options || {};
+            var c = window.Dash.getStatusColor(status);
+            var size = options.size || 'sm';
+            var showDot = options.dot !== false;
+            var label = window.Dash.STATUS_LABELS[status] || c.label || String(status || '-');
+            var padding = size === 'sm' ? 'px-2 py-0.5' : 'px-2.5 py-1';
+            var textSize = size === 'sm' ? 'text-xs' : 'text-sm';
+            var dotHtml = showDot ? '<span class="h-2 w-2 rounded-full ' + c.dot + ' mr-1.5"></span>' : '';
+            return '<span class="inline-flex items-center ' + padding + ' rounded-full ' + c.bg + ' ' + c.text + ' font-medium ' + textSize + '">' + dotHtml + label + '</span>';
+        },
+
+        // Render role badge
+        roleBadge: function (role) {
+            var colors = window.Dash.ROLE_COLORS;
+            var r = String(role || '-');
+            return '<span class="rounded-full px-2.5 py-0.5 text-xs font-semibold ' + (colors[r] || 'bg-slate-200 text-slate-600') + '">' + esc(r) + '</span>';
+        },
+
+        // Export to CSV (requires XLSX)
+        exportCSV: function (filename, headers, rows) {
+            if (typeof XLSX === 'undefined') {
+                alert('Library XLSX tidak tersedia. Pastikan CDN termuat.');
+                return;
+            }
+            var workbook = XLSX.utils.book_new();
+            var sheet = XLSX.utils.aoa_to_sheet([headers].concat(rows));
+            XLSX.utils.book_append_sheet(workbook, sheet, 'Laporan');
+            XLSX.writeFile(workbook, filename.replace(/\.csv$/i, '.xlsx'));
+        },
+
+        // Get status label
+        getStatusLabel: function (status) {
+            return window.Dash.STATUS_LABELS[status] || String(status || '-');
+        },
+
+        // ===== EXISTING METHODS (kept for backward compatibility) =====
+        badge: function (status) {
+            var c = window.Dash.getStatusColor(status);
+            return c.bg + ' ' + c.text;
+        },
+
+        fmtDateTime: function (v) {
+            if (!v) return '-';
+            var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
             if (window.Dash.dateFmt === 'Y-m-d') return d.toLocaleString('sv-SE', { timeZone: window.Dash.tz, hour12: false }).slice(0, 16).replace('T', ' ');
             if (window.Dash.dateFmt === 'd/m/Y') return d.toLocaleString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
             return d.toLocaleString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -74,6 +168,7 @@
         fmtDate: function (v) {
             if (!v) return '-';
             var d = new Date(v);
+            if (isNaN(d.getTime())) return '-';
             if (window.Dash.dateFmt === 'Y-m-d') return d.toLocaleDateString('sv-SE', { timeZone: window.Dash.tz });
             if (window.Dash.dateFmt === 'd/m/Y') return d.toLocaleDateString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: '2-digit', year: 'numeric' });
             return d.toLocaleDateString('id-ID', { timeZone: window.Dash.tz, day: '2-digit', month: 'short', year: 'numeric' });
@@ -112,7 +207,7 @@
             return String(row.catatan_masuk || row.catatan || '').indexOf('ALPA|') === 0;
         },
         isIzin: function (row) {
-            return String(row.catatan_masuk || row.catatan || '').indexOf('IZIN|') === 0;
+            return String(row.cataten_masuk || row.catatan || '').indexOf('IZIN|') === 0;
         },
         isSakit: function (row) {
             return String(row.catatan_masuk || row.catatan || '').indexOf('SAKIT|') === 0;

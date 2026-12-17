@@ -108,7 +108,7 @@
         try {
             var res = await fetch('/api/peserta/profile', { headers: window.Absensi.headers(), cache: 'no-store' });
             var json = await res.json();
-            if (!json.success) return;
+            if (!json.success) throw new Error(json.error?.message || 'Gagal memuat profil');
             var p = json.data;
             var nama = p.nama_lengkap || user.username;
             teks('p-name', nama);
@@ -127,7 +127,10 @@
                 teks('s-sisa', sisa > 0 ? sisa + ' hari' : 'Masa magang selesai');
             }
             pasangFoto(window.Absensi.fotoUrl(p.foto_profil || user.foto_profil || user.foto), nama);
-        } catch (e) {}
+        } catch (e) {
+            console.error('[peserta-dashboard] loadProfile error:', e);
+            teks('p-name', 'Error: ' + e.message);
+        }
     }
 
     async function loadToday() {

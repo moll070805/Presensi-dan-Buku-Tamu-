@@ -145,29 +145,27 @@
         </svg>
     </div>
 
-    <div class="adk-metrics">
-        <div class="adk-card adk-metric is-blue" data-aos="fade-up">
-            <p class="adk-label">Total peserta magang</p>
-            <p class="adk-value" id="m-total">-</p>
-            <p class="adk-sub">Peserta aktif periode <span id="m-periode">-</span></p>
-            <p class="adk-sub">Total Pengguna: <b id="m-users">-</b></p>
-        </div>
-        <div class="adk-card adk-metric is-green" data-aos="fade-up" data-aos-delay="100">
-            <p class="adk-label">Hadir hari ini</p>
-            <p class="adk-value is-green" id="m-hadir">-</p>
-            <p class="adk-sub" id="m-hadir-pct">-</p>
-            <p class="adk-sub" id="m-terlambat-pct" hidden>-</p>
-        </div>
-        <div class="adk-card adk-metric is-amber" data-aos="fade-up" data-aos-delay="200">
-            <p class="adk-label">Izin / sakit</p>
-            <p class="adk-value" id="m-izinsakit">-</p>
-            <p class="adk-sub"><span id="m-izin">-</span> izin &bull; <span id="m-sakit">-</span> sakit</p>
-        </div>
-        <div class="adk-card adk-metric is-red" data-aos="fade-up" data-aos-delay="300">
-            <p class="adk-label">Tanpa keterangan</p>
-            <p class="adk-value is-red" id="m-alpa">-</p>
-            <p class="adk-sub">Belum melakukan absensi</p>
-        </div>
+    <div class="grid gap-4 sm:grid-cols-4">
+        @component('components.metric-card', ['label' => 'Total peserta magang', 'value' => 'm-total', 'color' => 'blue', 'subtitle' => 'Peserta aktif periode <span id="m-periode">-</span>', 'delay' => 0])
+            @slot('extra')
+                <p class="adk-sub mt-1 text-xs text-slate-500">Total Pengguna: <b id="m-users">-</b></p>
+            @endslot
+        @endcomponent
+        @component('components.metric-card', ['label' => 'Hadir hari ini', 'value' => 'm-hadir', 'color' => 'green', 'delay' => 100])
+            @slot('extra')
+                <p class="adk-sub mt-1 text-xs text-slate-500" id="m-hadir-pct">-</p>
+            @endslot
+        @endcomponent
+        @component('components.metric-card', ['label' => 'Izin / sakit', 'value' => 'm-izinsakit', 'color' => 'amber', 'delay' => 200])
+            @slot('extra')
+                <p class="adk-sub mt-1 text-xs text-slate-500"><span id="m-izin">-</span> izin &bull; <span id="m-sakit">-</span> sakit</p>
+            @endslot
+        @endcomponent
+        @component('components.metric-card', ['label' => 'Tanpa keterangan', 'value' => 'm-alpa', 'color' => 'red', 'delay' => 300])
+            @slot('extra')
+                <p class="adk-sub mt-1 text-xs text-slate-500">Belum melakukan absensi</p>
+            @endslot
+        @endcomponent
     </div>
 
     <div class="adk-row">

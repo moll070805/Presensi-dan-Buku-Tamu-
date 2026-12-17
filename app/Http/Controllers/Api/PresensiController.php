@@ -10,6 +10,7 @@ use App\Models\PesertaMagang;
 use App\Models\Presensi;
 use App\Models\User;
 use App\Repositories\PresensiRepository;
+use App\Services\KabidBidangResolver;
 use App\Services\PesertaService;
 use App\Services\PresensiService;
 use Carbon\Carbon;
@@ -168,15 +169,17 @@ class PresensiController extends Controller
                 ], 404);
             }
             $filters = $request->only(['start_date', 'end_date', 'search', 'status']);
-            if ($request->user() && $request->user()->role === User::ROLE_PEMBIMBING) {
-                $filters['pembimbing_id'] = $request->user()->id;
+            $user = $request->user();
+            if ($user && $user->role === User::ROLE_PEMBIMBING) {
+                $filters['pembimbing_id'] = $user->id;
             }
 
             $result = $this->presensiService->getPengajuan(
                 $jenis,
                 (int) $request->input('limit', 10),
                 (int) $request->input('page', 1),
-                $filters
+                $filters,
+                $user
             );
 
             return response()->json([
@@ -300,7 +303,8 @@ class PresensiController extends Controller
                     $limit,
                     $page,
                     $filters,
-                    'asc'
+                    'asc',
+                    $user
                 );
                 $rows = collect($result->items());
                 $holidays = HariLibur::where('is_active', true)
@@ -377,7 +381,8 @@ class PresensiController extends Controller
                 $result = $this->presensiService->getLaporanLengkap(
                     $pesertaId,
                     $startDate,
-                    $endDate
+                    $endDate,
+                    $user
                 );
 
                 $rows = collect($result['rows'] ?? [])->values();
@@ -430,13 +435,15 @@ class PresensiController extends Controller
             $limit = $request->input('limit', 10);
             $page = $request->input('page', 1);
 
+            $user = $request->user();
             $result = $this->presensiService->getLaporanPresensi(
                 $request->input('start_date'),
                 $request->input('end_date'),
                 $limit,
                 $page,
                 $request->only(['status', 'peserta_id', 'bidang', 'instansi', 'search']),
-                'asc'
+                'asc',
+                $user
             );
             $rows = collect($result->items());
             $holidays = HariLibur::where('is_active', true)
@@ -524,7 +531,8 @@ class PresensiController extends Controller
             $result = $this->presensiService->getLaporanLengkap(
                 $pesertaId,
                 $startDate,
-                $endDate
+                $endDate,
+                $user
             );
 
             $peserta = $result['peserta'];

@@ -3,10 +3,32 @@
 namespace App\Repositories;
 
 use App\Models\Presensi;
+use App\Services\KabidBidangResolver;
+use App\Models\User;
 use Carbon\Carbon;
+use Illuminate\Support\Str;
 
 class PresensiRepository
 {
+    protected KabidBidangResolver $kabidBidangResolver;
+
+    public function __construct(KabidBidangResolver $kabidBidangResolver)
+    {
+        $this->kabidBidangResolver = $kabidBidangResolver;
+    }
+
+    protected function applyKabidFilter($query, User $user): void
+    {
+        if ($user->role === User::ROLE_KABID) {
+            $bidang = $this->kabidBidangResolver->getBidangForUser($user);
+            if ($bidang) {
+                $query->whereHas('peserta', function ($q) use ($bidang) {
+                    $q->where('bidang_magang', $bidang)
+                      ->orWhere('bidang_magang', 'LIKE', "%{$bidang}%");
+                });
+            }
+        }
+    }
     public function create(array $data): Presensi
     {
         return Presensi::create($data);
@@ -79,7 +101,7 @@ class PresensiRepository
             ->first();
     }
 
-    public function paginate(int $limit = 10, int $page = 1, array $filters = [], string $order = 'desc')
+    public function paginate(int $limit = 10, int $page = 1, array $filters = [], string $order = 'desc', ?User $user = null)
     {
         $query = Presensi::with(['peserta' => function ($q) {
             $q->with('pembimbing.pegawai');
@@ -122,11 +144,16 @@ class PresensiRepository
             });
         }
 
+        // Apply Kabid filter if user is Kabid
+        if ($user) {
+            $this->applyKabidFilter($query, $user);
+        }
+
         return $query->orderBy('waktu_in', $order === 'asc' ? 'asc' : 'desc')
             ->paginate($limit, ['*'], 'page', $page);
     }
 
-    public function paginateByCatatan(string $jenis, int $limit = 10, int $page = 1, array $filters = [])
+    public function paginateByCatatan(string $jenis, int $limit = 10, int $page = 1, array $filters = [], ?User $user = null)
     {
         $query = Presensi::with('peserta');
 
@@ -165,11 +192,16 @@ class PresensiRepository
             });
         }
 
+        // Apply Kabid filter if user is Kabid
+        if ($user) {
+            $this->applyKabidFilter($query, $user);
+        }
+
         return $query->orderBy('waktu_in', 'desc')
             ->paginate($limit, ['*'], 'page', $page);
     }
 
-    public function todayPaginate(int $limit = 10, int $page = 1, array $filters = [])
+    public function todayPaginate(int $limit = 10, int $page = 1, array $filters = [], ?User $user = null)
     {
         $today = Carbon::today();
         $tomorrow = Carbon::tomorrow();
@@ -185,32 +217,81 @@ class PresensiRepository
             $query->whereIn('peserta_id', $filters['peserta_ids']);
         }
 
+        // Apply Kabid filter if user is Kabid
+        if ($user) {
+            $this->applyKabidFilter($query, $user);
+        }
+
         return $query->orderBy('waktu_in', 'desc')
             ->paginate($limit, ['*'], 'page', $page);
     }
 
-    public function todayStats(): array
+    public function todayStats(?User $user = null): array
     {
-        $today = Carbon::today();
-        $tomorrow = Carbon::tomorrow();
+        $today = Carbon::today('Asia/Jakarta');
+        $tomorrow = Carbon::tomorrow('Asia/Jakarta');
 
         $base = Presensi::whereBetween('waktu_in', [$today, $tomorrow]);
 
+        // Apply Kabid filter if user is Kabid
+        if ($user) {
+            $this->applyKabidFilter($base, $user);
+        }
+
+        // Get all presensi records for today to avoid multiple queries and ensure consistent counts
+        $records = (clone $base)->get();
+
+        $masuk = 0;
+        $terlambat = 0;
+        $izin = 0;
+        $sakit = 0;
+        $alpa = 0;
+        $keluar = 0;
+        $pulangCepat = 0;
+
+        foreach ($records as $record) {
+            $catatanMasuk = $record->catatan_masuk ?? '';
+            $catatanKeluar = $record->catatan_keluar ?? '';
+            $status = $record->status;
+            $hasWaktuOut = !is_null($record->waktu_out);
+
+            // Determine status based on catatan_masuk first (highest priority)
+            if (Str::startsWith($catatanMasuk, 'IZIN|')) {
+                $izin++;
+            } elseif (Str::startsWith($catatanMasuk, 'SAKIT|')) {
+                $sakit++;
+            } elseif (Str::startsWith($catatanMasuk, 'ALPA|')) {
+                $alpa++;
+            } elseif (Str::startsWith($catatanMasuk, 'TERLAMBAT|') || $status === 'terlambat') {
+                $terlambat++;
+            } elseif ($hasWaktuOut = !is_null($record->waktu_out)) {
+                // Sudah check-out, cek apakah pulang cepat
+                if ($record->is_pulang_cepat || Str::startsWith($catatanKeluar, 'Pulang cepat%')) {
+                    $pulangCepat++;
+                }
+                // Masih dihitung hadir karena sudah check-in dan check-out
+                $masuk++;
+            } elseif ($status === 'masuk' || $status === 'keluar') {
+                // Check-in tapi belum check-out
+                $masuk++;
+            } else {
+                // Fallback: jika status tidak dikenal tapi ada waktu_in
+                $masuk++;
+            }
+        }
+
+        $hadir = $masuk + $terlambat;
+        $keluar = $keluar; // Sudah dihitung di loop
+
         return [
-            'total' => (clone $base)->count(),
-            'masuk' => (clone $base)->where('status', Presensi::STATUS_MASUK)->where('catatan_masuk', 'NOT LIKE', '%|%')->count(),
-            'terlambat' => (clone $base)->where(function ($q) {
-                $q->where('status', Presensi::STATUS_TERLAMBAT)
-                    ->orWhere('catatan_masuk', 'LIKE', 'Terlambat%');
-            })->count(),
-            'keluar' => (clone $base)->whereNotNull('waktu_out')->count(),
-            'izin' => (clone $base)->where('catatan_masuk', 'LIKE', 'IZIN|%')->count(),
-            'sakit' => (clone $base)->where('catatan_masuk', 'LIKE', 'SAKIT|%')->count(),
-            'alpa' => (clone $base)->where('catatan_masuk', 'LIKE', 'ALPA|%')->count(),
-            'pulang_cepat' => (clone $base)->where(function ($q) {
-                $q->where('is_pulang_cepat', true)
-                    ->orWhere('catatan_keluar', 'LIKE', 'Pulang cepat%');
-            })->count(),
+            'total' => $records->count(),
+            'masuk' => $masuk,
+            'terlambat' => $terlambat,
+            'keluar' => $keluar,
+            'izin' => $izin,
+            'sakit' => $sakit,
+            'alpa' => $alpa,
+            'pulang_cepat' => $pulangCepat,
         ];
     }
 }

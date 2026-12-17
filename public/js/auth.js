@@ -46,13 +46,17 @@
             password: passwordInput.value,
         };
 
+        console.log('[auth] Login attempt:', { username: payload.username });
+
         try {
             var res = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
                 body: JSON.stringify(payload),
             });
+            console.log('[auth] Response status:', res.status);
             var json = await res.json();
+            console.log('[auth] Response data:', json);
 
             if (!res.ok || !json.success) {
                 var message = (json.error && json.error.message) || 'Username/Password salah! Silakan coba lagi.';
@@ -61,9 +65,17 @@
                 return;
             }
 
+            if (!json.data || !json.data.access_token) {
+                showError('Token tidak diterima dari server. Coba login ulang.');
+                console.error('[auth] No access_token in response:', json);
+                return;
+            }
+
             var store = rememberBox && rememberBox.checked ? localStorage : sessionStorage;
             store.setItem('absensi_token', json.data.access_token);
             store.setItem('absensi_user', JSON.stringify(json.data.user));
+            console.log('[auth] Token saved to:', rememberBox && rememberBox.checked ? 'localStorage' : 'sessionStorage');
+            console.log('[auth] Token preview:', json.data.access_token.substring(0, 20) + '...');
 
             var role = json.data.user && json.data.user.role ? json.data.user.role : 'peserta';
             var home = {
@@ -74,7 +86,8 @@
             };
             window.location.href = home[role] || '/dashboard/' + role;
         } catch (err) {
-            showError('Tidak dapat menghubungi server. Periksa koneksi Anda.');
+            console.error('[auth] Login error:', err);
+            showError('Tidak dapat menghubungi server: ' + err.message);
         }
     });
 })();

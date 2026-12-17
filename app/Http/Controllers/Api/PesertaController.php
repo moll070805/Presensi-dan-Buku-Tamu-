@@ -8,6 +8,7 @@ use App\Models\IdentitasHikvision;
 use App\Models\Pegawai;
 use App\Models\PesertaMagang;
 use App\Models\User;
+use App\Services\KabidBidangResolver;
 use App\Services\OcrService;
 use App\Services\PesertaService;
 use App\Services\UserAccountNotificationService;
@@ -29,11 +30,12 @@ class PesertaController extends Controller
      */
     protected const SINKRON_TERVERIFIKASI = '2026-11-29 00:00:00';
 
-    public function __construct(PesertaService $pesertaService, OcrService $ocrService, UserAccountNotificationService $accountNotification)
+    public function __construct(PesertaService $pesertaService, OcrService $ocrService, UserAccountNotificationService $accountNotification, KabidBidangResolver $kabidBidangResolver)
     {
         $this->pesertaService = $pesertaService;
         $this->ocrService = $ocrService;
         $this->accountNotification = $accountNotification;
+        $this->kabidBidangResolver = $kabidBidangResolver;
     }
 
     public function ocrStatus()
@@ -238,7 +240,7 @@ class PesertaController extends Controller
         return response()->json(['success' => true, 'data' => User::where('role', User::ROLE_PEMBIMBING)->orderBy('nama_lengkap')->get(['id', 'nama_lengkap', 'username'])]);
     }
 
-    // Admin + peran absensi (pembimbing dibatasi ke binaannya, NIK selalu mask di list)
+    // Admin + peran absensi (pembimbing dibatasi ke binaannya, Kabid dibatasi ke bidang, NIK selalu mask di list)
     public function listPeserta(Request $request)
     {
         try {
@@ -246,8 +248,19 @@ class PesertaController extends Controller
             $page = $request->input('page', 1);
             $filters = $request->only(['status', 'verified', 'search', 'bidang', 'instansi', 'pembimbing_id']);
 
-            if ($request->user() && $request->user()->role === User::ROLE_PEMBIMBING && PesertaMagang::hasPembimbingCol()) {
-                $filters['pembimbing_id'] = $request->user()->id;
+            $user = $request->user();
+
+            // Pembimbing filter: hanya binaannya
+            if ($user && $user->role === User::ROLE_PEMBIMBING && PesertaMagang::hasPembimbingCol()) {
+                $filters['pembimbing_id'] = $user->id;
+            }
+
+            // Kabid filter: hanya bidangnya
+            if ($user && $user->role === User::ROLE_KABID) {
+                $bidang = $this->kabidBidangResolver->getBidangForUser($user);
+                if ($bidang) {
+                    $filters['bidang'] = $bidang;
+                }
             }
 
             $result = $this->pesertaService->listPeserta($limit, $page, $filters);

@@ -289,12 +289,12 @@ class PresensiService
         return $this->presensiRepo->findTodayCheckin($pesertaId);
     }
 
-    public function getLaporanPresensi(string $startDate, string $endDate, int $limit = 10, int $page = 1, array $extra = [], string $order = 'asc')
+    public function getLaporanPresensi(string $startDate, string $endDate, int $limit = 10, int $page = 1, array $extra = [], string $order = 'asc', ?User $user = null)
     {
         return $this->presensiRepo->paginate($limit, $page, array_merge([
             'start_date' => $startDate,
             'end_date' => $endDate,
-        ], $extra), $order);
+        ], $extra), $order, $user);
     }
 
     public function getPresensiById(string $presensiId): ?Presensi
@@ -302,19 +302,19 @@ class PresensiService
         return $this->presensiRepo->findById($presensiId);
     }
 
-    public function getTodayList(int $limit = 10, int $page = 1, array $filters = [])
+    public function getTodayList(int $limit = 10, int $page = 1, array $filters = [], ?User $user = null)
     {
-        return $this->presensiRepo->todayPaginate($limit, $page, $filters);
+        return $this->presensiRepo->todayPaginate($limit, $page, $filters, $user);
     }
 
-    public function getTodayStats(): array
+    public function getTodayStats(?User $user = null): array
     {
-        return $this->presensiRepo->todayStats();
+        return $this->presensiRepo->todayStats($user);
     }
 
-    public function getPengajuan(string $jenis, int $limit = 10, int $page = 1, array $extra = [])
+    public function getPengajuan(string $jenis, int $limit = 10, int $page = 1, array $extra = [], ?User $user = null)
     {
-        return $this->presensiRepo->paginateByCatatan(strtoupper($jenis), $limit, $page, $extra);
+        return $this->presensiRepo->paginateByCatatan(strtoupper($jenis), $limit, $page, $extra, $user);
     }
 
     public function catatPengajuan(int|string $pesertaId, string $tanggal, string $jenis, ?string $keterangan = null, ?User $user = null): Presensi

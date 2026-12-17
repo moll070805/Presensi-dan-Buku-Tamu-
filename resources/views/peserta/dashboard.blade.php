@@ -82,26 +82,10 @@
     </div>
 
     <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-            <p class="text-xs text-slate-500">Hadir</p>
-            <p id="s-hadir" class="mt-1 text-3xl font-bold text-emerald-600">-</p>
-            <p id="s-hadir-ket" class="text-xs text-slate-500">menunggu data</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-            <p class="text-xs text-slate-500">Terlambat</p>
-            <p id="s-terlambat" class="mt-1 text-3xl font-bold text-amber-600">-</p>
-            <p id="s-terlambat-ket" class="text-xs text-slate-500">menunggu data</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-            <p class="text-xs text-slate-500">Izin / Sakit</p>
-            <p id="s-izin" class="mt-1 text-3xl font-bold text-sky-600">-</p>
-            <p id="s-izin-ket" class="text-xs text-slate-500">menunggu data</p>
-        </div>
-        <div class="rounded-xl bg-white p-4 shadow-sm">
-            <p class="text-xs text-slate-500">Alpa</p>
-            <p id="s-alpa" class="mt-1 text-3xl font-bold text-red-600">-</p>
-            <p id="s-alpa-ket" class="text-xs text-slate-500">menunggu data</p>
-        </div>
+        @component('components.metric-card', ['label' => 'Hadir', 'value' => 's-hadir', 'color' => 'green', 'subtitle' => 'menunggu data']) @endcomponent
+        @component('components.metric-card', ['label' => 'Terlambat', 'value' => 's-terlambat', 'color' => 'amber', 'subtitle' => 'menunggu data']) @endcomponent
+        @component('components.metric-card', ['label' => 'Izin / Sakit', 'value' => 's-izin', 'color' => 'sky', 'subtitle' => 'menunggu data']) @endcomponent
+        @component('components.metric-card', ['label' => 'Alpa', 'value' => 's-alpa', 'color' => 'red', 'subtitle' => 'menunggu data']) @endcomponent
     </div>
     <p id="s-total" class="mt-1 text-xs text-slate-500">menunggu data</p>
 

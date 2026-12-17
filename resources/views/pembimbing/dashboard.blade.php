@@ -6,9 +6,9 @@
 @section('content')
 <div class="space-y-5">
     <div class="grid gap-4 sm:grid-cols-3">
-        <div class="rounded-xl bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Total Binaan</p><p id="m-total" class="mt-1 text-2xl font-bold text-[#172554]">-</p></div>
-        <div class="rounded-xl bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Hadir Hari Ini</p><p id="m-hadir" class="mt-1 text-2xl font-bold text-emerald-600">-</p></div>
-        <div class="rounded-xl bg-white p-5 shadow-sm"><p class="text-sm text-slate-500">Terlambat</p><p id="m-terlambat" class="mt-1 text-2xl font-bold text-amber-600">-</p></div>
+        @component('components.metric-card', ['label' => 'Total Binaan', 'value' => 'm-total', 'color' => 'blue', 'delay' => 0]) @endcomponent
+        @component('components.metric-card', ['label' => 'Hadir Hari Ini', 'value' => 'm-hadir', 'color' => 'green', 'delay' => 100]) @endcomponent
+        @component('components.metric-card', ['label' => 'Terlambat', 'value' => 'm-terlambat', 'color' => 'amber', 'delay' => 200]) @endcomponent
     </div>
     <div class="rounded-xl bg-white p-5 shadow-sm">
         <h3 class="font-semibold text-[#172554]">Tren Kehadiran Mingguan Binaan</h3>

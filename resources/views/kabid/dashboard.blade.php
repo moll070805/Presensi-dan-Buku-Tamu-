@@ -19,12 +19,12 @@
         </div>
     </div>
     <div class="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-blue-100"><p class="text-xs text-slate-500">Total Peserta Terdaftar</p><p id="m-total" class="mt-1 text-2xl font-bold text-[#2563eb]">-</p></div>
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-emerald-100"><p class="text-xs text-slate-500">Hadir Hari Ini</p><p id="m-hadir" class="mt-1 text-2xl font-bold text-emerald-600">-</p></div>
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-amber-100"><p class="text-xs text-slate-500">Terlambat</p><p id="m-terlambat" class="mt-1 text-2xl font-bold text-amber-600">-</p></div>
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-sky-100"><p class="text-xs text-slate-500">Izin</p><p id="m-izin" class="mt-1 text-2xl font-bold text-sky-600">-</p></div>
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-rose-100"><p class="text-xs text-slate-500">Sakit</p><p id="m-sakit" class="mt-1 text-2xl font-bold text-rose-500">-</p></div>
-        <div class="rounded-xl bg-white p-4 shadow-sm ring-1 ring-red-100"><p class="text-xs text-slate-500">Alpa</p><p id="m-alpa" class="mt-1 text-2xl font-bold text-red-600">-</p></div>
+        @component('components.metric-card', ['label' => 'Total Peserta Terdaftar', 'value' => 'm-total', 'color' => 'blue', 'delay' => 0]) @endcomponent
+        @component('components.metric-card', ['label' => 'Hadir Hari Ini', 'value' => 'm-hadir', 'color' => 'green', 'delay' => 100]) @endcomponent
+        @component('components.metric-card', ['label' => 'Terlambat', 'value' => 'm-terlambat', 'color' => 'amber', 'delay' => 200]) @endcomponent
+        @component('components.metric-card', ['label' => 'Izin', 'value' => 'm-izin', 'color' => 'sky', 'delay' => 300]) @endcomponent
+        @component('components.metric-card', ['label' => 'Sakit', 'value' => 'm-sakit', 'color' => 'rose', 'delay' => 400]) @endcomponent
+        @component('components.metric-card', ['label' => 'Alpa', 'value' => 'm-alpa', 'color' => 'red', 'delay' => 500]) @endcomponent
     </div>
     <div class="grid gap-5 lg:grid-cols-3">
         <div class="rounded-xl bg-white p-5 shadow-sm lg:col-span-2">
