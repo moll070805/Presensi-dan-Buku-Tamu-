@@ -186,22 +186,21 @@ foreach ([
 $kabidMenu = [
     ['key' => 'dashboard', 'label' => 'Dashboard', 'url' => '/kabid/dashboard', 'icon' => 'home'],
     ['key' => 'peserta', 'label' => 'Data Peserta Magang', 'url' => '/kabid/peserta', 'icon' => 'user'],
-    ['key' => 'presensi', 'label' => 'Presensi', 'url' => '/kabid/rekap', 'icon' => 'clipboard'],
-    ['key' => 'status', 'label' => 'Status Kehadiran', 'url' => '/kabid/status', 'icon' => 'check'],
+    ['key' => 'monitoring', 'label' => 'Monitoring Kehadiran', 'url' => '/kabid/monitoring', 'icon' => 'cctv'],
+    ['key' => 'status', 'label' => 'Verifikasi Presensi', 'url' => '/kabid/status', 'icon' => 'check'],
     ['key' => 'laporan', 'label' => 'Rekapitulasi', 'url' => '/kabid/laporan', 'icon' => 'doc'],
-    ['key' => 'pengaturan', 'label' => 'Pengaturan', 'url' => '/kabid/pengaturan', 'icon' => 'gear'],
+    ['key' => 'log', 'label' => 'Log Aktivitas', 'url' => '/kabid/log', 'icon' => 'log'],
     ['key' => 'profil', 'label' => 'Profil', 'url' => '/kabid/profil', 'icon' => 'user'],
 ];
 
 foreach ([
     'dashboard' => 'kabid.dashboard',
-    'rekap' => 'kabid.rekap',
     'monitoring' => 'kabid.monitoring',
     'statistik' => 'kabid.statistik',
     'peserta' => 'kabid.peserta',
     'status' => 'kabid.status',
     'laporan' => 'kabid.laporan',
-    'pengaturan' => 'kabid.pengaturan',
+    'log' => 'kabid.log',
     'profil' => 'kabid.profil',
 ] as $page => $view) {
     Route::get('/kabid/'.$page, function () use ($kabidMenu, $page, $view) {

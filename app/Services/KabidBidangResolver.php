@@ -2,10 +2,9 @@
 
 namespace App\Services;
 
-use App\Models\User;
 use App\Models\Pegawai;
 use App\Models\UnitOrganisasi;
-use App\Models\PesertaMagang;
+use App\Models\User;
 
 class KabidBidangResolver
 {
@@ -35,7 +34,7 @@ class KabidBidangResolver
     public function getBidangForUser(User $user): ?string
     {
         $bidang = $this->resolve($user);
-        
+
         if (! $bidang) {
             return null;
         }
@@ -46,7 +45,7 @@ class KabidBidangResolver
     protected function normalizeBidang(string $bidang): string
     {
         $normalized = trim($bidang);
-        
+
         $aliases = [
             'Bidang Teknologi Informasi dan Komunikasi' => 'Teknologi Informasi',
             'Bidang Teknologi Informasi' => 'Teknologi Informasi',
@@ -66,11 +65,11 @@ class KabidBidangResolver
     public function applyBidangFilter($query, User $user): void
     {
         $bidang = $this->getBidangForUser($user);
-        
+
         if ($bidang) {
             $query->where(function ($q) use ($bidang) {
                 $q->where('bidang_magang', $bidang)
-                  ->orWhere('bidang_magang', 'LIKE', "%{$bidang}%");
+                    ->orWhere('bidang_magang', 'LIKE', "%{$bidang}%");
             });
         }
     }

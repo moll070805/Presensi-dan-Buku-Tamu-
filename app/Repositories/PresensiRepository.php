@@ -3,8 +3,8 @@
 namespace App\Repositories;
 
 use App\Models\Presensi;
-use App\Services\KabidBidangResolver;
 use App\Models\User;
+use App\Services\KabidBidangResolver;
 use Carbon\Carbon;
 use Illuminate\Support\Str;
 
@@ -24,11 +24,12 @@ class PresensiRepository
             if ($bidang) {
                 $query->whereHas('peserta', function ($q) use ($bidang) {
                     $q->where('bidang_magang', $bidang)
-                      ->orWhere('bidang_magang', 'LIKE', "%{$bidang}%");
+                        ->orWhere('bidang_magang', 'LIKE', "%{$bidang}%");
                 });
             }
         }
     }
+
     public function create(array $data): Presensi
     {
         return Presensi::create($data);
@@ -253,7 +254,7 @@ class PresensiRepository
             $catatanMasuk = $record->catatan_masuk ?? '';
             $catatanKeluar = $record->catatan_keluar ?? '';
             $status = $record->status;
-            $hasWaktuOut = !is_null($record->waktu_out);
+            $hasWaktuOut = ! is_null($record->waktu_out);
 
             // Determine status based on catatan_masuk first (highest priority)
             if (Str::startsWith($catatanMasuk, 'IZIN|')) {
@@ -264,7 +265,7 @@ class PresensiRepository
                 $alpa++;
             } elseif (Str::startsWith($catatanMasuk, 'TERLAMBAT|') || $status === 'terlambat') {
                 $terlambat++;
-            } elseif ($hasWaktuOut = !is_null($record->waktu_out)) {
+            } elseif ($hasWaktuOut = ! is_null($record->waktu_out)) {
                 // Sudah check-out, cek apakah pulang cepat
                 if ($record->is_pulang_cepat || Str::startsWith($catatanKeluar, 'Pulang cepat%')) {
                     $pulangCepat++;

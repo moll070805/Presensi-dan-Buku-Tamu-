@@ -62,6 +62,7 @@ class AdminController extends Controller
     {
         try {
             $user = request()->user();
+
             return response()->json([
                 'success' => true,
                 'data' => [

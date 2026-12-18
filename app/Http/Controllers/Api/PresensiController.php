@@ -10,7 +10,6 @@ use App\Models\PesertaMagang;
 use App\Models\Presensi;
 use App\Models\User;
 use App\Repositories\PresensiRepository;
-use App\Services\KabidBidangResolver;
 use App\Services\PesertaService;
 use App\Services\PresensiService;
 use Carbon\Carbon;
@@ -587,12 +586,12 @@ class PresensiController extends Controller
                 $kepalaBidang_nip_display = '-';
             }
 
-           $namaFile = 'Rekapitulasi_Presensi_'
-              .$namaPeserta
-              .'_'
-              .$start_date_display
-              .'_sd_'
-              .$end_date_display;
+            $namaFile = 'Rekapitulasi_Presensi_'
+               .$namaPeserta
+               .'_'
+               .$start_date_display
+               .'_sd_'
+               .$end_date_display;
 
             $namaFile = preg_replace('/[^a-zA-Z0-9_-]+/', '_', $namaFile);
             $namaFile = trim($namaFile, '_').'.pdf';

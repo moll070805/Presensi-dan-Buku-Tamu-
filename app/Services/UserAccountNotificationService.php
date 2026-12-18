@@ -58,10 +58,10 @@ class UserAccountNotificationService
                         ."*Admin*\n"
                         .'*Sistem Presensi Diskominsa Aceh*';
                 } else {
-                   $message = "Akun Anda telah berhasil dibuat.\n\n"
-                         ."Untuk detail akun silahkan cek e-mail : ".$user->email.".\n"
-                         ."Segera lakukan pergantian kata sandi.\n\n"
-                         ."Admin Aplikasi Presensi dan Buku Tamu Diskominfo Aceh";
+                    $message = "Akun Anda telah berhasil dibuat.\n\n"
+                          .'Untuk detail akun silahkan cek e-mail : '.$user->email.".\n"
+                          ."Segera lakukan pergantian kata sandi.\n\n"
+                          .'Admin Aplikasi Presensi dan Buku Tamu Diskominfo Aceh';
 
                 }
 
